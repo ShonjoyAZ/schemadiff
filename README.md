@@ -14,3 +14,21 @@ its values, from JSON Lines documents, or by parsing `CREATE TABLE` statements,
 then classifies every difference and prints the SQL that would move you from one
 shape to the other.
 
+## Features
+
+- **Three loaders, one model** — delimited text (`,` `\t` `|`), JSON Lines
+  (documents are unioned), SQL DDL (tolerant parser) and Python dictionaries.
+- **Type inference** — sampling per source, reduced to a small lattice of
+  `null`, `bool`, `int`, `float`, `date`, `datetime`, `string`, `json`.
+- **Four change classes** — `added`, `removed`, `retyped` and `renamed`, plus a
+  nullability change that is reported as a retype of the column contract.
+- **Rename detection** — a similarity heuristic over names and types, greedy and
+  deterministic, with a configurable `--rename-threshold`.
+- **Migration hints** — `ALTER TABLE … ADD/DROP/RENAME/TYPE` for PostgreSQL,
+  MySQL and SQLite (which gets a table rebuild, since it cannot retype).
+- **CSV header mapping** — rename, drop and append headers so an export matches
+  the new schema.
+- **Three outputs** — terminal tables, `--json` and `--markdown`, all width
+  aware.
+- **Exit codes you can script** — `0` identical, `1` differences, `2` error.
+
