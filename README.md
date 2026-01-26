@@ -32,3 +32,21 @@ shape to the other.
   aware.
 - **Exit codes you can script** — `0` identical, `1` differences, `2` error.
 
+## Install
+
+Requires Python 3.11+ (standard library only).
+
+```bash
+git clone https://github.com/ShonjoyAZ/schemadiff.git
+cd schemadiff
+python3 -m venv .venv && . .venv/bin/activate
+pip install .
+schemadiff --version
+```
+
+From a checkout, without installing:
+
+```bash
+PYTHONPATH=. python3 -m schemadiff.cli --version
+```
+
