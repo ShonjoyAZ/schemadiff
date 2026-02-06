@@ -175,3 +175,33 @@ SQL type names map into the lattice (`VARCHAR(255)` → `string`, `SERIAL` →
 `int`, `NUMERIC(10, 2)` → `float`, `TIMESTAMP WITH TIME ZONE` → `datetime`,
 `JSONB` → `json`), and an unknown SQL type falls back to `string`.
 
+## The rename heuristic
+
+A column that disappeared and a column that appeared are paired only when two
+signals agree. For an old column `o` and a new column `n`:
+
+```
+name   = 0.45 × character + 0.30 × tokens + 0.15 × containment + 0.10 × prefix
+score  = 0.60 × name + 0.40 × type_compatibility
+```
+
+- **character** — `1 − levenshtein(o, n) / max(len)` over lower-cased names;
+- **tokens** — words split from snake_case, kebab-case and camelCase, matched
+  fuzzily so `cust` counts as `customer` (0.7), scored over the longer side;
+- **containment** — 1 when every word of one name has a match in the other;
+- **prefix** — shared prefix length over the longer name;
+- **type_compatibility** — `1.0` same type, `0.7` int↔float or date↔datetime,
+  `0.35` anything involving `string`, `0.3` JSON, `0.1` otherwise.
+
+A pairing is accepted when `score ≥ --rename-threshold` (default `0.62`) **and**
+`name ≥ 0.40`, so compatible types alone never invent a rename. Pairs are taken
+greedily, best score first, ties broken by name, which makes the result
+independent of column order.
+
+| old → new | name | result |
+| --- | --- | --- |
+| `cust_id` → `customer_id` | 0.73 | renamed |
+| `user` → `user_id` | 0.61 | renamed |
+| `email` → `email_address` | 0.51 | renamed |
+| `fax` → `loyalty_tier` | 0.04 | added + removed |
+
