@@ -50,3 +50,105 @@ From a checkout, without installing:
 PYTHONPATH=. python3 -m schemadiff.cli --version
 ```
 
+## Usage
+
+```bash
+schemadiff compare before.csv after.csv           # what changed
+schemadiff compare before.sql after.sql --json    # for a pipeline
+schemadiff compare a.jsonl b.jsonl --markdown     # for a pull request
+schemadiff infer events.jsonl                     # what does this file look like?
+schemadiff infer --types                          # the type lattice
+schemadiff suggest before.sql after.sql           # runnable migration
+schemadiff suggest before.csv after.csv --dialect mysql --format both
+```
+
+### A real comparison
+
+```
+$ schemadiff compare tests/data/customers_before.csv tests/data/customers_after.csv
+schemadiff tests/data/customers_before.csv → tests/data/customers_after.csv
+summary: 1 added, 1 removed, 2 retyped, 1 renamed
+
+── table customers_before → customers_after ────────────────────────────────────────────────────────
+Change     Column         Before           After              Note
+─────────  ─────────────  ───────────────  ─────────────────  ─────────────────────────────
+→ renamed  email_address  string NOT NULL  string NOT NULL    was email; similarity 0.51
+~ retyped  age            int NOT NULL     float NOT NULL     integers became decimals
+~ retyped  signup_date    date NOT NULL    datetime NOT NULL  dates gained a time component
++ added    loyalty_tier   —                string             nullable
+- removed  fax            string           —                  nullable
+
+exit code 1 — differences found
+```
+
+SQL input is compared table by table, since one file can hold a whole schema:
+
+```
+$ schemadiff compare tests/data/warehouse_before.sql tests/data/warehouse_after.sql
+schemadiff tests/data/warehouse_before.sql → tests/data/warehouse_after.sql
+summary: 3 added, 1 removed, 1 retyped, 1 renamed
+
+── table customers ─────────────────────────────────────────────────────────────────────────────────
+Change     Column        Before         After              Note
+─────────  ────────────  ─────────────  ─────────────────  ─────────────────────────────
+→ renamed  customer_id   int NOT NULL   int NOT NULL       was cust_id; similarity 0.73
+~ retyped  created_at    date NOT NULL  datetime NOT NULL  dates gained a time component
++ added    loyalty_tier  —              string             nullable
+
+── table orders ────────────────────────────────────────────────────────────────────────────────────
+Change     Column    Before  After            Note
+─────────  ────────  ──────  ───────────────  ────────────────────────────────
++ added    currency  —       string           nullable
++ added    status    —       string NOT NULL  NOT NULL: backfill before adding
+- removed  notes     string  —                nullable
+
+exit code 1 — differences found
+```
+
+### A real migration
+
+```
+$ schemadiff suggest tests/data/orders_before.csv tests/data/orders_after.csv --dialect postgres
+-- schemadiff migration (postgres)
+-- from: tests/data/orders_before.csv
+-- to:   tests/data/orders_after.csv
+-- summary: 1 added, 1 removed, 1 renamed
+
+-- table orders_after: 1 added, 1 removed, 1 renamed
+-- renamed customer_id -> cust_id
+ALTER TABLE "orders_after" RENAME COLUMN "customer_id" TO "cust_id";
+-- added status (needs a default before backfilling)
+ALTER TABLE "orders_after" ADD COLUMN "status" TEXT NOT NULL;
+-- removed notes (data will be lost)
+ALTER TABLE "orders_after" DROP COLUMN "notes";
+
+CSV header mapping (rewrite needed)
+Action  Before       After
+──────  ───────────  ──────────
+rename  customer_id  cust_id
+drop    notes        —
+add     —            status
+keep    order_id     order_id
+keep    total        total
+keep    currency     currency
+keep    created_at   created_at
+```
+
+### Inference on its own
+
+```
+$ schemadiff infer tests/data/events_after.jsonl
+schemadiff events_after
+source: tests/data/events_after.jsonl
+6 columns · 3 rows sampled
+
+Column    Type      Nullable  Notes
+────────  ────────  ────────  ────────────────
+event_id  int       no        —
+type      string    no        —
+ts        datetime  no        —
+user_id   int       no        —
+device    string    yes       has empty values
+payload   json      no        —
+```
+
