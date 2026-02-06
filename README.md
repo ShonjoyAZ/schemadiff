@@ -152,3 +152,26 @@ device    string    yes       has empty values
 payload   json      no        —
 ```
 
+## The type lattice
+
+Every value is reduced to one of eight types. Types are joined with a least
+upper bound, so a column that holds `1` and `2.5` is `float`, and anything mixed
+with free text becomes `string`.
+
+| Type | Accepted values | Widens to |
+| --- | --- | --- |
+| `null` | empty cells, JSON `null` | every other type |
+| `bool` | `true`/`false`/`yes`/`no`/`on`/`off` | `string` |
+| `int` | `-7`, `42`, `1000000` | `float`, `string` |
+| `float` | `1.5`, `2e3`, `-0.25` | `string` |
+| `date` | `2026-02-11` | `datetime`, `string` |
+| `datetime` | `2026-02-11T09:00:00Z` | `string` |
+| `string` | anything else | `json` |
+| `json` | JSON objects and arrays | — |
+
+Join rules: `X + X = X`, `null + X = X`, `int + float = float`,
+`date + datetime = datetime`, `json + X = json`, everything else is `string`.
+SQL type names map into the lattice (`VARCHAR(255)` → `string`, `SERIAL` →
+`int`, `NUMERIC(10, 2)` → `float`, `TIMESTAMP WITH TIME ZONE` → `datetime`,
+`JSONB` → `json`), and an unknown SQL type falls back to `string`.
+
