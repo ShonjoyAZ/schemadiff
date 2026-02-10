@@ -249,3 +249,6 @@ testable without a database:
 python3 -m unittest discover -s tests -t .
 ```
 
+## License
+
+MIT — see [LICENSE](LICENSE).
