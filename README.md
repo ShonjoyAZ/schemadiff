@@ -217,3 +217,35 @@ independent of column order.
 `if schemadiff compare a.csv b.csv; then echo same; fi` works as expected.
 `--json` output carries the same number in its `exit_code` field.
 
+## Project structure
+
+```
+schemadiff/
+├── schemadiff/
+│   ├── __init__.py      package version and program name
+│   ├── errors.py        exception hierarchy
+│   ├── model.py         Column, Table and Schema dataclasses
+│   ├── infer.py         type lattice and per-value inference
+│   ├── sources.py       CSV, JSONL, SQL DDL and dict loaders
+│   ├── similarity.py    name similarity for rename detection
+│   ├── compare.py       diff engine and change classes
+│   ├── migrate.py       SQL suggestions and CSV header mapping
+│   ├── render.py        terminal, JSON and Markdown output
+│   └── cli.py           compare, infer and suggest subcommands
+├── tests/
+│   ├── data/            two CSV pairs, two JSONL samples, two SQL schemas
+│   └── test_*.py        one module per package module, plus test_cli.py
+├── CHANGELOG.md
+├── LICENSE
+├── pyproject.toml
+└── README.md
+```
+
+Loaders produce the same `Table`, the diff engine only knows `Table`, and the
+renderers only know diffs and reports. That separation is why the whole thing is
+testable without a database:
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+
