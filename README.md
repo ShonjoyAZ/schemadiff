@@ -205,3 +205,15 @@ independent of column order.
 | `email` → `email_address` | 0.51 | renamed |
 | `fax` → `loyalty_tier` | 0.04 | added + removed |
 
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | identical — nothing to migrate, nothing to report |
+| `1` | differences found — the report or migration was printed |
+| `2` | error — unreadable file, unsupported format, bad argument |
+
+`compare` and `suggest` both use this contract, so
+`if schemadiff compare a.csv b.csv; then echo same; fi` works as expected.
+`--json` output carries the same number in its `exit_code` field.
+
