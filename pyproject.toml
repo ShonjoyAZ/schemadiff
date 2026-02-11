@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "schemadiff"
+version = "0.1.0"
+description = "Compare table schemas from CSV, JSONL or SQL DDL and get added, removed, retyped and renamed columns with a migration hint"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Shonjoy", email = "shonjoy@users.noreply.github.com" }]
+keywords = ["schema", "diff", "migration", "csv", "jsonl", "sql", "ddl", "cli"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Database",
+    "Topic :: Software Development :: Version Control",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+schemadiff = "schemadiff.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ShonjoyAZ/schemadiff"
+Source = "https://github.com/ShonjoyAZ/schemadiff"
+Issues = "https://github.com/ShonjoyAZ/schemadiff/issues"
+
+[tool.setuptools]
+packages = ["schemadiff"]
