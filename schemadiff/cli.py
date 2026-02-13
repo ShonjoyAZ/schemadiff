@@ -38,3 +38,72 @@ from .render import (
 from .sources import load_schema
 
 
+def build_parser() -> argparse.ArgumentParser:
+    """Build the parser with every subcommand attached."""
+    parser = argparse.ArgumentParser(
+        prog=PROG,
+        description="Compare table schemas from CSV, JSONL or SQL DDL and suggest a migration.",
+        epilog="Example: schemadiff compare before.sql after.sql --json",
+    )
+    parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
+    subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
+
+    compare = subparsers.add_parser("compare", help="compare two schemas")
+    compare.add_argument("before", help="baseline file (.csv, .tsv, .jsonl, .sql)")
+    compare.add_argument("after", help="new file of the same kind")
+    compare.add_argument("--json", action="store_true", help="emit JSON")
+    compare.add_argument("--markdown", action="store_true", help="emit a Markdown table")
+    compare.add_argument(
+        "--rename-threshold",
+        type=float,
+        default=DEFAULT_RENAME_THRESHOLD,
+        metavar="F",
+        help=f"similarity needed to call a pairing a rename (default {DEFAULT_RENAME_THRESHOLD})",
+    )
+    compare.add_argument("--no-renames", action="store_true", help="report renames as add + remove")
+    compare.add_argument("--sample", type=int, metavar="N", help="infer from at most N rows")
+    compare.add_argument("--width", type=int, metavar="N", help="render width")
+    compare.add_argument("--no-color", action="store_true", help="disable ANSI colour")
+    compare.set_defaults(func=command_compare)
+
+    infer = subparsers.add_parser("infer", help="show the schema schemadiff infers")
+    infer.add_argument("path", nargs="?", help="file to inspect")
+    infer.add_argument("--json", action="store_true", help="emit JSON")
+    infer.add_argument("--types", action="store_true", help="print the type lattice instead")
+    infer.add_argument("--table", metavar="NAME", help="table name to show from a multi-table file")
+    infer.add_argument("--sample", type=int, metavar="N", help="infer from at most N rows")
+    infer.add_argument("--width", type=int, metavar="N", help="render width")
+    infer.add_argument("--no-color", action="store_true", help="disable ANSI colour")
+    infer.set_defaults(func=command_infer)
+
+    suggest = subparsers.add_parser("suggest", help="generate SQL and a CSV header mapping")
+    suggest.add_argument("before", help="baseline file")
+    suggest.add_argument("after", help="new file of the same kind")
+    suggest.add_argument(
+        "--dialect",
+        choices=DIALECTS,
+        default="postgres",
+        help="SQL dialect for the migration (default postgres)",
+    )
+    suggest.add_argument(
+        "--format",
+        choices=("sql", "csv", "both"),
+        default=None,
+        help="what to emit (default: sql for SQL inputs, both otherwise)",
+    )
+    suggest.add_argument(
+        "--rename-threshold",
+        type=float,
+        default=DEFAULT_RENAME_THRESHOLD,
+        metavar="F",
+        help="similarity needed to call a pairing a rename",
+    )
+    suggest.add_argument("--no-renames", action="store_true", help="ignore rename detection")
+    suggest.add_argument("--sample", type=int, metavar="N", help="infer from at most N rows")
+    suggest.add_argument("--width", type=int, metavar="N", help="render width")
+    suggest.add_argument("--no-color", action="store_true", help="disable ANSI colour")
+    suggest.set_defaults(func=command_suggest)
+
+    return parser
+
+
