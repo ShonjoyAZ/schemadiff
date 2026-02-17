@@ -111,3 +111,7 @@ def _style(args: argparse.Namespace) -> Style:
     return Style(enabled=not args.no_color and sys.stdout.isatty())
 
 
+def _width(args: argparse.Namespace) -> int:
+    return resolve_width(getattr(args, "width", None))
+
+
