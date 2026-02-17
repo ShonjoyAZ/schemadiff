@@ -107,3 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _style(args: argparse.Namespace) -> Style:
+    return Style(enabled=not args.no_color and sys.stdout.isatty())
+
+
