@@ -115,3 +115,7 @@ def _width(args: argparse.Namespace) -> int:
     return resolve_width(getattr(args, "width", None))
 
 
+def _sampled(path: str, sample: int | None) -> Schema:
+    return load_schema(Path(path), sample=sample)
+
+
