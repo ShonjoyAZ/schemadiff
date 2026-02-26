@@ -119,3 +119,16 @@ def _sampled(path: str, sample: int | None) -> Schema:
     return load_schema(Path(path), sample=sample)
 
 
+def _report(args: argparse.Namespace):
+    if args.sample is not None and args.sample <= 0:
+        raise SchemaError("--sample must be positive")
+    left = _sampled(args.before, args.sample)
+    right = _sampled(args.after, args.sample)
+    return diff_schemas(
+        left,
+        right,
+        rename_threshold=args.rename_threshold,
+        detect_renames=not args.no_renames,
+    )
+
+
