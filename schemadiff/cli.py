@@ -144,3 +144,34 @@ def command_compare(args: argparse.Namespace) -> int:
     return report.exit_code
 
 
+def command_infer(args: argparse.Namespace) -> int:
+    """``schemadiff infer`` — the schema behind one file."""
+    style = _style(args)
+    width = _width(args)
+    if args.types:
+        print(render_type_lattice(type_table(), width=width, style=style))
+        return EXIT_IDENTICAL
+    if not args.path:
+        raise SchemaError("infer needs a file path (or --types)")
+    if args.sample is not None and args.sample <= 0:
+        raise SchemaError("--sample must be positive")
+    schema = load_schema(Path(args.path), sample=args.sample)
+    if args.table:
+        chosen = schema.table(args.table)
+        if chosen is None:
+            raise SchemaError(
+                f"{args.path} has no table {args.table!r}: found {', '.join(schema.names)}"
+            )
+        tables = [chosen]
+    else:
+        tables = list(schema.tables)
+    if args.json:
+        print(json.dumps(schema.to_dict(), indent=2, sort_keys=False))
+        return EXIT_IDENTICAL
+    for index, table in enumerate(tables):
+        if index:
+            print()
+        print(render_inferred(table, width=width, style=style))
+    return EXIT_IDENTICAL
+
+
