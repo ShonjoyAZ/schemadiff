@@ -132,3 +132,15 @@ def _report(args: argparse.Namespace):
     )
 
 
+def command_compare(args: argparse.Namespace) -> int:
+    """``schemadiff compare`` — the diff, in three formats."""
+    report = _report(args)
+    if args.json:
+        print(render_json(report))
+    elif args.markdown:
+        print(render_markdown(report))
+    else:
+        print(render_report(report, width=_width(args), style=_style(args)))
+    return report.exit_code
+
+
