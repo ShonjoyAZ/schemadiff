@@ -195,3 +195,21 @@ def command_suggest(args: argparse.Namespace) -> int:
     return report.exit_code
 
 
+def main(argv: list[str] | None = None) -> int:
+    """Entry point used by the console script and ``python -m schemadiff.cli``."""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        parser.print_help()
+        return EXIT_ERROR
+    try:
+        return int(args.func(args))
+    except (SchemaError, OSError, ValueError) as exc:
+        print(f"{PROG}: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except BrokenPipeError:  # pragma: no cover - piping into head
+        return EXIT_IDENTICAL
+    except KeyboardInterrupt:  # pragma: no cover - interactive
+        return EXIT_ERROR
+
+
