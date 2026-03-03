@@ -175,3 +175,23 @@ def command_infer(args: argparse.Namespace) -> int:
     return EXIT_IDENTICAL
 
 
+def command_suggest(args: argparse.Namespace) -> int:
+    """``schemadiff suggest`` — runnable migration hints."""
+    report = _report(args)
+    style = _style(args)
+    width = _width(args)
+    both_sql = Path(args.before).suffix.lower() in (".sql", ".ddl") and Path(
+        args.after
+    ).suffix.lower() in (".sql", ".ddl")
+    chosen_format = args.format or ("sql" if both_sql else "both")
+    if chosen_format in ("sql", "both"):
+        print(migration_script(report, dialect=args.dialect), end="")
+    if chosen_format == "both":
+        print()
+    if chosen_format in ("csv", "both"):
+        mapping = header_mapping(report)
+        print(style.dim(f"CSV header mapping ({'unchanged' if mapping.empty else 'rewrite needed'})"))
+        print(render_headers(mapping, width=width, style=style))
+    return report.exit_code
+
+
