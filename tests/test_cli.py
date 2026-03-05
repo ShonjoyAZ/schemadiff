@@ -152,3 +152,49 @@ class InferTests(unittest.TestCase):
         self.assertIn("schemadiff orders", out)
 
 
+class SuggestTests(unittest.TestCase):
+    def test_csv_suggestion(self) -> None:
+        code, out, _ = run_cli(["suggest", *CUSTOMERS, "--dialect", "postgres", "--no-color"])
+        self.assertEqual(code, 1)
+        self.assertIn("-- schemadiff migration (postgres)", out)
+        self.assertIn('ALTER TABLE "customers_after" RENAME COLUMN "email" TO "email_address";', out)
+        self.assertIn("CSV header mapping", out)
+        self.assertIn("loyalty_tier", out)
+
+    def test_sql_inputs_default_to_sql_only(self) -> None:
+        code, out, _ = run_cli(["suggest", *WAREHOUSE, "--no-color"])
+        self.assertEqual(code, 1)
+        self.assertIn("ALTER TABLE", out)
+        self.assertNotIn("CSV header mapping", out)
+
+    def test_mysql_dialect(self) -> None:
+        code, out, _ = run_cli(["suggest", *ORDERS, "--dialect", "mysql", "--format", "sql"])
+        self.assertEqual(code, 1)
+        self.assertIn("ALTER TABLE `orders_after`", out)
+        self.assertIn("RENAME COLUMN `customer_id` TO `cust_id`", out)
+
+    def test_sqlite_rebuild(self) -> None:
+        code, out, _ = run_cli(["suggest", *CUSTOMERS, "--dialect", "sqlite", "--format", "sql"])
+        self.assertEqual(code, 1)
+        self.assertIn("sqlite cannot retype a column", out)
+        self.assertIn("RENAME TO", out)
+
+    def test_csv_format_only(self) -> None:
+        code, out, _ = run_cli(["suggest", *ORDERS, "--format", "csv", "--no-color"])
+        self.assertEqual(code, 1)
+        self.assertNotIn("ALTER TABLE", out)
+        self.assertIn("rename", out)
+        self.assertIn("customer_id", out)
+
+    def test_identical_inputs(self) -> None:
+        code, out, _ = run_cli(["suggest", CUSTOMERS[0], CUSTOMERS[0], "--no-color"])
+        self.assertEqual(code, 0)
+        self.assertIn("nothing to migrate", out)
+        self.assertIn("header is unchanged", out)
+
+    def test_unknown_dialect_is_argparse_error(self) -> None:
+        with self.assertRaises(SystemExit) as raised:
+            run_cli(["suggest", *ORDERS, "--dialect", "oracle"])
+        self.assertEqual(raised.exception.code, 2)
+
+
