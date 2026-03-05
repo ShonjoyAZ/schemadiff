@@ -105,3 +105,50 @@ class CompareTests(unittest.TestCase):
         self.assertLessEqual(max(len(line) for line in out.splitlines()), 40)
 
 
+class InferTests(unittest.TestCase):
+    def test_csv_inference(self) -> None:
+        code, out, _ = run_cli(["infer", CUSTOMERS[1], "--no-color", "--width", "90"])
+        self.assertEqual(code, 0)
+        self.assertIn("customers_after", out)
+        self.assertIn("signup_date", out)
+        self.assertIn("datetime", out)
+        self.assertIn("rows sampled", out)
+
+    def test_json_output(self) -> None:
+        code, out, _ = run_cli(["infer", fixture("events_before.jsonl"), "--json"])
+        payload = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["tables"][0]["name"], "events_before")
+        types = {column["name"]: column["type"] for column in payload["tables"][0]["columns"]}
+        self.assertEqual(types["payload"], "json")
+        self.assertEqual(types["user"], "int")
+
+    def test_types_lattice(self) -> None:
+        code, out, _ = run_cli(["infer", "--types", "--no-color", "--width", "90"])
+        self.assertEqual(code, 0)
+        for name in ("null", "bool", "int", "float", "date", "datetime", "string", "json"):
+            self.assertIn(name, out)
+
+    def test_missing_path(self) -> None:
+        code, _, err = run_cli(["infer"])
+        self.assertEqual(code, 2)
+        self.assertIn("needs a file path", err)
+
+    def test_table_selection(self) -> None:
+        code, out, _ = run_cli(["infer", WAREHOUSE[0], "--table", "orders", "--no-color"])
+        self.assertEqual(code, 0)
+        self.assertIn("orders", out)
+        self.assertNotIn("cust_id", out)
+
+    def test_unknown_table(self) -> None:
+        code, _, err = run_cli(["infer", WAREHOUSE[0], "--table", "missing"])
+        self.assertEqual(code, 2)
+        self.assertIn("no table 'missing'", err)
+
+    def test_multi_table_renders_each(self) -> None:
+        code, out, _ = run_cli(["infer", WAREHOUSE[0], "--no-color", "--width", "90"])
+        self.assertEqual(code, 0)
+        self.assertIn("schemadiff customers", out)
+        self.assertIn("schemadiff orders", out)
+
+
