@@ -198,3 +198,16 @@ class SuggestTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, 2)
 
 
+class EntryPointTests(unittest.TestCase):
+    def test_version(self) -> None:
+        with self.assertRaises(SystemExit) as raised:
+            run_cli(["--version"])
+        self.assertEqual(raised.exception.code, 0)
+        self.assertEqual(__version__, "0.8.0")
+
+    def test_no_subcommand(self) -> None:
+        code, out, _ = run_cli([])
+        self.assertEqual(code, 2)
+        self.assertIn("usage: schemadiff", out)
+
+
