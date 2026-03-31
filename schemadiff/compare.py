@@ -59,3 +59,58 @@ class TableStatus(str, Enum):
     REMOVED = "removed"
 
 
+@dataclass(frozen=True)
+class ColumnChange:
+    """One difference between two tables."""
+
+    kind: ChangeKind
+    old: Column | None = None
+    new: Column | None = None
+    similarity: float = 0.0
+    note: str = ""
+
+    @property
+    def name(self) -> str:
+        """Name in the *after* schema where it exists, else the old name."""
+        if self.new is not None:
+            return self.new.name
+        if self.old is not None:
+            return self.old.name
+        return "?"  # pragma: no cover - construction forbids this
+
+    @property
+    def retyped(self) -> bool:
+        """True when a rename also changed the type."""
+        return (
+            self.kind is ChangeKind.RENAMED
+            and self.old is not None
+            and self.new is not None
+            and self.old.type != self.new.type
+        )
+
+    @property
+    def description(self) -> str:
+        """Short sentence describing the change."""
+        if self.kind is ChangeKind.ADDED and self.new is not None:
+            return f"new column {self.new.definition}"
+        if self.kind is ChangeKind.REMOVED and self.old is not None:
+            return f"dropped column {self.old.definition}"
+        if self.kind is ChangeKind.RETYPED and self.old is not None and self.new is not None:
+            return f"{self.old.type} → {self.new.type}"
+        if self.old is not None and self.new is not None:
+            return f"{self.old.name} → {self.new.name}"
+        return self.kind.value  # pragma: no cover - defensive
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready view, using ``null`` for the side that is missing."""
+        return {
+            "kind": self.kind.value,
+            "column": self.name,
+            "old": self.old.to_dict() if self.old else None,
+            "new": self.new.to_dict() if self.new else None,
+            "similarity": round(self.similarity, 3),
+            "retyped": self.retyped,
+            "note": self.note,
+        }
+
+
