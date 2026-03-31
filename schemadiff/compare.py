@@ -32,3 +32,22 @@ NAME_WEIGHT = 0.6
 TYPE_WEIGHT = 0.4
 
 
+class ChangeKind(str, Enum):
+    """The four things that can happen to a column."""
+
+    RENAMED = "renamed"
+    RETYPED = "retyped"
+    ADDED = "added"
+    REMOVED = "removed"
+
+    @property
+    def symbol(self) -> str:
+        """One character glyph used by the renderer."""
+        return {"renamed": "→", "retyped": "~", "added": "+", "removed": "-"}[self.value]
+
+    @property
+    def rank(self) -> int:
+        """Presentation order: renames first, removals last."""
+        return {"renamed": 0, "retyped": 1, "added": 2, "removed": 3}[self.value]
+
+
