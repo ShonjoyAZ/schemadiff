@@ -51,3 +51,11 @@ class ChangeKind(str, Enum):
         return {"renamed": 0, "retyped": 1, "added": 2, "removed": 3}[self.value]
 
 
+class TableStatus(str, Enum):
+    """Whether a table was compared, or only exists on one side."""
+
+    COMPARED = "compared"
+    ADDED = "added"
+    REMOVED = "removed"
+
+
