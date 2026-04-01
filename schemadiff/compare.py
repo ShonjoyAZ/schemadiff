@@ -184,3 +184,32 @@ class SchemaDiff:
         }
 
 
+@dataclass(frozen=True)
+class TableChange:
+    """One table's part of a multi-table comparison."""
+
+    name: str
+    status: TableStatus
+    diff: SchemaDiff | None = None
+    table: Table | None = None
+
+    @property
+    def identical(self) -> bool:
+        """True only for compared tables with no changes."""
+        return self.status is TableStatus.COMPARED and self.diff is not None and self.diff.identical
+
+    def column_changes(self) -> tuple[ColumnChange, ...]:
+        """Column changes, empty for added/removed tables."""
+        return self.diff.changes if self.diff is not None else ()
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready view."""
+        payload: dict[str, Any] = {"table": self.name, "status": self.status.value}
+        if self.table is not None:
+            payload["columns"] = [column.to_dict() for column in self.table.columns]
+        if self.diff is not None:
+            payload["summary"] = self.diff.summary()
+            payload["changes"] = [change.to_dict() for change in self.diff.changes]
+        return payload
+
+
