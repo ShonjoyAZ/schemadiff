@@ -114,3 +114,73 @@ class ColumnChange:
         }
 
 
+@dataclass(frozen=True)
+class SchemaDiff:
+    """The result of comparing two tables."""
+
+    left: Table
+    right: Table
+    changes: tuple[ColumnChange, ...] = ()
+    rename_threshold: float = DEFAULT_RENAME_THRESHOLD
+
+    @property
+    def added(self) -> tuple[ColumnChange, ...]:
+        """Columns only present in the right table."""
+        return tuple(change for change in self.changes if change.kind is ChangeKind.ADDED)
+
+    @property
+    def removed(self) -> tuple[ColumnChange, ...]:
+        """Columns only present in the left table."""
+        return tuple(change for change in self.changes if change.kind is ChangeKind.REMOVED)
+
+    @property
+    def retyped(self) -> tuple[ColumnChange, ...]:
+        """Columns that kept their name but changed type."""
+        return tuple(change for change in self.changes if change.kind is ChangeKind.RETYPED)
+
+    @property
+    def renamed(self) -> tuple[ColumnChange, ...]:
+        """Columns that were paired by the similarity heuristic."""
+        return tuple(change for change in self.changes if change.kind is ChangeKind.RENAMED)
+
+    @property
+    def identical(self) -> bool:
+        """True when nothing changed at all."""
+        return not self.changes
+
+    @property
+    def exit_code(self) -> int:
+        """``0`` when identical, ``1`` when there are differences."""
+        return 0 if self.identical else 1
+
+    def counts(self) -> dict[str, int]:
+        """Counts keyed by change kind, in presentation order."""
+        summary = {"added": 0, "removed": 0, "retyped": 0, "renamed": 0}
+        for change in self.changes:
+            summary[change.kind.value] += 1
+        return summary
+
+    def summary(self) -> str:
+        """``1 renamed, 1 retyped, 1 added`` style one-liner."""
+        parts = [f"{count} {kind}" for kind, count in self.counts().items() if count]
+        return ", ".join(parts) if parts else "identical"
+
+    def change_for(self, name: str) -> ColumnChange | None:
+        """The change whose column is called ``name``."""
+        for change in self.changes:
+            if change.name == name:
+                return change
+        return None
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready view."""
+        return {
+            "left": self.left.to_dict(),
+            "right": self.right.to_dict(),
+            "identical": self.identical,
+            "summary": self.summary(),
+            "counts": self.counts(),
+            "changes": [change.to_dict() for change in self.changes],
+        }
+
+
