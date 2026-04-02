@@ -213,3 +213,79 @@ class TableChange:
         return payload
 
 
+@dataclass(frozen=True)
+class DiffReport:
+    """The result of comparing two schemas."""
+
+    tables: tuple[TableChange, ...] = ()
+    left_source: str | None = None
+    right_source: str | None = None
+    rename_threshold: float = DEFAULT_RENAME_THRESHOLD
+
+    @property
+    def added_tables(self) -> tuple[str, ...]:
+        """Tables only present on the right."""
+        return tuple(t.name for t in self.tables if t.status is TableStatus.ADDED)
+
+    @property
+    def removed_tables(self) -> tuple[str, ...]:
+        """Tables only present on the left."""
+        return tuple(t.name for t in self.tables if t.status is TableStatus.REMOVED)
+
+    @property
+    def diffs(self) -> tuple[SchemaDiff, ...]:
+        """Every compared table diff."""
+        return tuple(t.diff for t in self.tables if t.diff is not None)
+
+    @property
+    def identical(self) -> bool:
+        """True when no table was added or removed and no column changed."""
+        if self.added_tables or self.removed_tables:
+            return False
+        return all(diff.identical for diff in self.diffs)
+
+    @property
+    def exit_code(self) -> int:
+        """``0`` when identical, ``1`` when there are differences."""
+        return 0 if self.identical else 1
+
+    def counts(self) -> dict[str, int]:
+        """Column change counts summed over every compared table."""
+        totals = {"added": 0, "removed": 0, "retyped": 0, "renamed": 0}
+        for diff in self.diffs:
+            for kind, count in diff.counts().items():
+                totals[kind] += count
+        return totals
+
+    def changes(self) -> tuple[ColumnChange, ...]:
+        """Every column change, in table order."""
+        collected: list[ColumnChange] = []
+        for table in self.tables:
+            collected.extend(table.column_changes())
+        return tuple(collected)
+
+    def summary(self) -> str:
+        """One-line description of the whole comparison."""
+        counts = self.counts()
+        parts = [f"{count} {kind}" for kind, count in counts.items() if count]
+        if self.added_tables:
+            parts.append(f"{len(self.added_tables)} table(s) added")
+        if self.removed_tables:
+            parts.append(f"{len(self.removed_tables)} table(s) removed")
+        return ", ".join(parts) if parts else "identical"
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready view, including both sources and exit code."""
+        return {
+            "left_source": self.left_source,
+            "right_source": self.right_source,
+            "identical": self.identical,
+            "exit_code": self.exit_code,
+            "summary": self.summary(),
+            "counts": self.counts(),
+            "added_tables": list(self.added_tables),
+            "removed_tables": list(self.removed_tables),
+            "tables": [table.to_dict() for table in self.tables],
+        }
+
+
