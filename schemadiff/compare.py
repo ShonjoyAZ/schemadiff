@@ -380,3 +380,56 @@ def diff_tables(
     )
 
 
+def diff_schemas(
+    left: Schema | Table,
+    right: Schema | Table,
+    *,
+    rename_threshold: float = DEFAULT_RENAME_THRESHOLD,
+    detect_renames: bool = True,
+) -> DiffReport:
+    """Compare two schemas (or two tables) and report per table."""
+    if not 0.0 <= rename_threshold <= 1.0:
+        raise CompareError(f"rename threshold must be within 0..1, got {rename_threshold}")
+    left_schema = Schema.from_table(left) if isinstance(left, Table) else left
+    right_schema = Schema.from_table(right) if isinstance(right, Table) else right
+    if not left_schema.tables or not right_schema.tables:
+        raise CompareError("both sides need at least one table")
+
+    if len(left_schema.tables) == 1 and len(right_schema.tables) == 1:
+        left_table = left_schema.tables[0]
+        right_table = right_schema.tables[0]
+        diff = diff_tables(
+            left_table,
+            right_table,
+            rename_threshold=rename_threshold,
+            detect_renames=detect_renames,
+        )
+        return DiffReport(
+            tables=(TableChange(name=right_table.name, status=TableStatus.COMPARED, diff=diff),),
+            left_source=left_schema.source,
+            right_source=right_schema.source,
+            rename_threshold=rename_threshold,
+        )
+
+    entries: list[TableChange] = []
+    for name in sorted({*left_schema.names, *right_schema.names}):
+        left_table = left_schema.table(name)
+        right_table = right_schema.table(name)
+        if left_table is None and right_table is not None:
+            entries.append(TableChange(name=name, status=TableStatus.ADDED, table=right_table))
+        elif right_table is None and left_table is not None:
+            entries.append(TableChange(name=name, status=TableStatus.REMOVED, table=left_table))
+        elif left_table is not None and right_table is not None:
+            diff = diff_tables(
+                left_table,
+                right_table,
+                rename_threshold=rename_threshold,
+                detect_renames=detect_renames,
+            )
+            entries.append(TableChange(name=name, status=TableStatus.COMPARED, diff=diff))
+    return DiffReport(
+        tables=tuple(entries),
+        left_source=left_schema.source,
+        right_source=right_schema.source,
+        rename_threshold=rename_threshold,
+    )
