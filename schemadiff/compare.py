@@ -289,3 +289,10 @@ class DiffReport:
         }
 
 
+def pair_score(old: Column, new: Column) -> tuple[float, float]:
+    """``(combined score, name similarity)`` for a possible rename."""
+    similarity = name_similarity(old.name, new.name)
+    score = NAME_WEIGHT * similarity + TYPE_WEIGHT * compatibility(old.type, new.type)
+    return score, similarity
+
+
