@@ -296,3 +296,87 @@ def pair_score(old: Column, new: Column) -> tuple[float, float]:
     return score, similarity
 
 
+def diff_tables(
+    left: Table,
+    right: Table,
+    *,
+    rename_threshold: float = DEFAULT_RENAME_THRESHOLD,
+    detect_renames: bool = True,
+) -> SchemaDiff:
+    """Compare two tables and classify every difference."""
+    if not 0.0 <= rename_threshold <= 1.0:
+        raise CompareError(f"rename threshold must be within 0..1, got {rename_threshold}")
+    left_by_name = {column.name: column for column in left.columns}
+    right_by_name = {column.name: column for column in right.columns}
+    changes: list[ColumnChange] = []
+
+    for name, old in left_by_name.items():
+        new = right_by_name.get(name)
+        if new is None:
+            continue
+        if normalize_type(old.type) != normalize_type(new.type):
+            changes.append(
+                ColumnChange(
+                    kind=ChangeKind.RETYPED,
+                    old=old,
+                    new=new,
+                    note=describe_change(old.type, new.type),
+                )
+            )
+        elif old.nullable != new.nullable:
+            direction = "NOT NULL → nullable" if old.nullable is False else "nullable → NOT NULL"
+            changes.append(
+                ColumnChange(kind=ChangeKind.RETYPED, old=old, new=new, note=direction)
+            )
+
+    left_only = [column for name, column in left_by_name.items() if name not in right_by_name]
+    right_only = [column for name, column in right_by_name.items() if name not in left_by_name]
+
+    matched_old: set[str] = set()
+    matched_new: set[str] = set()
+    if detect_renames:
+        candidates: list[tuple[float, float, Column, Column]] = []
+        for old in left_only:
+            for new in right_only:
+                score, similarity = pair_score(old, new)
+                if similarity >= MIN_NAME_SIMILARITY and score >= rename_threshold:
+                    candidates.append((score, similarity, old, new))
+        candidates.sort(key=lambda item: (-item[0], item[2].name, item[3].name))
+        for _score, similarity, old, new in candidates:
+            if old.name in matched_old or new.name in matched_new:
+                continue
+            matched_old.add(old.name)
+            matched_new.add(new.name)
+            note = f"was {old.name}; similarity {similarity:.2f}"
+            if old.type != new.type:
+                note += f"; {describe_change(old.type, new.type)}"
+            if old.nullable != new.nullable:
+                note += "; nullability changed"
+            changes.append(
+                ColumnChange(
+                    kind=ChangeKind.RENAMED,
+                    old=old,
+                    new=new,
+                    similarity=similarity,
+                    note=note,
+                )
+            )
+
+    for old in left_only:
+        if old.name not in matched_old:
+            note = "nullable" if old.nullable else "no empty values"
+            changes.append(ColumnChange(kind=ChangeKind.REMOVED, old=old, note=note))
+    for new in right_only:
+        if new.name not in matched_new:
+            note = "nullable" if new.nullable else "NOT NULL: backfill before adding"
+            changes.append(ColumnChange(kind=ChangeKind.ADDED, new=new, note=note))
+
+    ordered = sorted(changes, key=lambda change: (change.kind.rank, change.name))
+    return SchemaDiff(
+        left=left,
+        right=right,
+        changes=tuple(ordered),
+        rename_threshold=rename_threshold,
+    )
+
+
