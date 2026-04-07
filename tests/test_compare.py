@@ -83,3 +83,64 @@ class BasicDiffTests(unittest.TestCase):
         self.assertIsNone(diff.change_for("zzz"))
 
 
+class RenameTests(unittest.TestCase):
+    def test_obvious_rename_is_detected(self) -> None:
+        left = table("t", column("cust_id", "int", False))
+        right = table("t", column("customer_id", "int", False))
+        diff = diff_tables(left, right)
+        self.assertEqual(len(diff.changes), 1)
+        change = diff.changes[0]
+        self.assertIs(change.kind, ChangeKind.RENAMED)
+        self.assertEqual((change.old.name, change.new.name), ("cust_id", "customer_id"))
+        self.assertGreater(change.similarity, 0.4)
+        self.assertFalse(change.retyped)
+
+    def test_rename_with_type_change(self) -> None:
+        left = table("t", column("cust_id", "int", False))
+        right = table("t", column("customer_id", "float", False))
+        change = diff_tables(left, right).changes[0]
+        self.assertIs(change.kind, ChangeKind.RENAMED)
+        self.assertTrue(change.retyped)
+        self.assertIn("integers", change.note)
+
+    def test_unrelated_names_are_not_paired(self) -> None:
+        left = table("t", column("fax"))
+        right = table("t", column("loyalty_tier"))
+        diff = diff_tables(left, right)
+        self.assertEqual([c.kind for c in diff.changes], [ChangeKind.ADDED, ChangeKind.REMOVED])
+        self.assertEqual(diff.renamed, ())
+
+    def test_threshold_controls_detection(self) -> None:
+        left = table("t", column("cust_id", "int"))
+        right = table("t", column("customer_id", "int"))
+        self.assertEqual(len(diff_tables(left, right, rename_threshold=0.99).renamed), 0)
+        self.assertEqual(len(diff_tables(left, right, rename_threshold=0.55).renamed), 1)
+
+    def test_renames_can_be_disabled(self) -> None:
+        left = table("t", column("cust_id", "int"))
+        right = table("t", column("customer_id", "int"))
+        diff = diff_tables(left, right, detect_renames=False)
+        self.assertEqual(len(diff.renamed), 0)
+        self.assertEqual((len(diff.added), len(diff.removed)), (1, 1))
+
+    def test_greedy_pairing_is_deterministic(self) -> None:
+        left = table("t", column("user_id", "int"), column("user", "int"))
+        right = table("t", column("userid", "int"))
+        first = diff_tables(left, right)
+        second = diff_tables(left, right)
+        self.assertEqual(
+            [(c.kind, c.name) for c in first.changes],
+            [(c.kind, c.name) for c in second.changes],
+        )
+        self.assertEqual(len(first.renamed), 1)
+
+    def test_pair_score_is_symmetric_and_bounded(self) -> None:
+        left = column("user", "int")
+        right = column("user_id", "float")
+        forward, similarity = pair_score(left, right)
+        backward, _ = pair_score(right, left)
+        self.assertAlmostEqual(forward, backward)
+        self.assertGreaterEqual(similarity, 0.0)
+        self.assertLessEqual(forward, 1.0)
+
+
