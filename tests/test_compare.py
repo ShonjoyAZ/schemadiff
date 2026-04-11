@@ -144,3 +144,24 @@ class RenameTests(unittest.TestCase):
         self.assertLessEqual(forward, 1.0)
 
 
+class OrderingTests(unittest.TestCase):
+    def test_column_order_does_not_matter(self) -> None:
+        columns = [column("a", "int"), column("b"), column("cust_id", "int")]
+        new_columns = [column("b"), column("customer_id", "int"), column("a", "float")]
+        first = diff_tables(table("t", *columns), table("t", *new_columns))
+        second = diff_tables(table("t", *reversed(columns)), table("t", *reversed(new_columns)))
+        self.assertEqual(
+            [(c.kind, c.name) for c in first.changes],
+            [(c.kind, c.name) for c in second.changes],
+        )
+
+    def test_presentation_order(self) -> None:
+        left = table("t", column("old_name", "int"), column("tally", "int"), column("dropped"))
+        right = table("t", column("new_name", "int"), column("tally", "float"), column("fresh"))
+        kinds = [c.kind for c in diff_tables(left, right, rename_threshold=0.4).changes]
+        self.assertEqual(
+            kinds,
+            [ChangeKind.RENAMED, ChangeKind.RETYPED, ChangeKind.ADDED, ChangeKind.REMOVED],
+        )
+
+
