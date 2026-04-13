@@ -165,3 +165,90 @@ class OrderingTests(unittest.TestCase):
         )
 
 
+class SchemaReportTests(unittest.TestCase):
+    def test_single_table_pair_ignores_file_names(self) -> None:
+        left = Schema.from_table(table("before", column("id", "int")))
+        right = Schema.from_table(table("after", column("id", "int")))
+        report = diff_schemas(left, right)
+        self.assertTrue(report.identical)
+        self.assertEqual(report.tables[0].status, TableStatus.COMPARED)
+        self.assertEqual(len(report.tables), 1)
+
+    def test_multi_table_pairing(self) -> None:
+        left = Schema(
+            (
+                table("a", column("id", "int")),
+                table("b", column("id", "int")),
+                table("gone", column("id", "int")),
+            )
+        )
+        right = Schema(
+            (
+                table("a", column("id", "float")),
+                table("b", column("id", "int")),
+                table("fresh", column("id", "int")),
+            )
+        )
+        report = diff_schemas(left, right)
+        self.assertEqual(report.added_tables, ("fresh",))
+        self.assertEqual(report.removed_tables, ("gone",))
+        self.assertEqual([t.status for t in report.tables], [
+            TableStatus.COMPARED,
+            TableStatus.COMPARED,
+            TableStatus.ADDED,
+            TableStatus.REMOVED,
+        ])
+        self.assertFalse(report.identical)
+        self.assertEqual(report.counts()["retyped"], 1)
+        self.assertIn("1 table(s) added", report.summary())
+        added = [t for t in report.tables if t.status is TableStatus.ADDED][0]
+        self.assertIsNotNone(added.table)
+        self.assertEqual(added.table.name, "fresh")
+
+    def test_report_identical_only_when_all_tables_match(self) -> None:
+        left = Schema((table("a", column("id", "int")),))
+        right = Schema((table("a", column("id", "int")),))
+        report = diff_schemas(left, right)
+        self.assertTrue(report.identical)
+        self.assertEqual(report.exit_code, 0)
+        self.assertEqual(report.changes(), ())
+
+    def test_invalid_threshold(self) -> None:
+        left = table("t", column("id", "int"))
+        with self.assertRaises(CompareError):
+            diff_tables(left, left, rename_threshold=1.5)
+        with self.assertRaises(CompareError):
+            diff_schemas(Schema.from_table(left), Schema.from_table(left), rename_threshold=-0.1)
+
+    def test_empty_schema(self) -> None:
+        with self.assertRaises(CompareError):
+            diff_schemas(Schema(), Schema())
+
+    def test_fixture_report(self) -> None:
+        report = diff_schemas(load("customers_before.csv"), load("customers_after.csv"))
+        counts = report.counts()
+        self.assertEqual(counts, {"added": 1, "removed": 1, "retyped": 2, "renamed": 1})
+        self.assertEqual(report.exit_code, 1)
+        self.assertEqual(report.tables[0].diff.renamed[0].name, "email_address")
+
+    def test_to_dict_is_json_serialisable(self) -> None:
+        report = diff_schemas(load("orders_before.csv"), load("orders_after.csv"))
+        payload = json.loads(json.dumps(report.to_dict()))
+        self.assertEqual(payload["exit_code"], 1)
+        self.assertEqual(payload["counts"]["renamed"], 1)
+        self.assertEqual(payload["tables"][0]["changes"][0]["kind"], "renamed")
+        self.assertIn("similarity", payload["tables"][0]["changes"][0])
+
+    def test_column_change_to_dict(self) -> None:
+        change = ColumnChange(ChangeKind.ADDED, new=column("x", "int"))
+        payload = change.to_dict()
+        self.assertEqual(payload["kind"], "added")
+        self.assertIsNone(payload["old"])
+        self.assertEqual(payload["new"]["name"], "x")
+        self.assertEqual(change.description, "new column x int")
+
+    def test_removed_description(self) -> None:
+        change = ColumnChange(ChangeKind.REMOVED, old=column("fax"))
+        self.assertEqual(change.description, "dropped column fax string")
+
+
