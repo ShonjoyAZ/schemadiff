@@ -252,3 +252,5 @@ class SchemaReportTests(unittest.TestCase):
         self.assertEqual(change.description, "dropped column fax string")
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
