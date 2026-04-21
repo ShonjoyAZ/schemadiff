@@ -9,3 +9,7 @@ table or column that caused the problem.
 from __future__ import annotations
 
 
+class SchemaError(Exception):
+    """Base class for every schemadiff failure."""
+
+
