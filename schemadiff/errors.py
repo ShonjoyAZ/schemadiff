@@ -1,0 +1,11 @@
+"""Exception types.
+
+Every error raised on purpose by schemadiff derives from :class:`SchemaError`,
+so the CLI can turn one ``except`` clause into exit code ``2`` with a readable
+message.  Nothing here swallows information: the message always names the file,
+table or column that caused the problem.
+"""
+
+from __future__ import annotations
+
+
