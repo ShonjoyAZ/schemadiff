@@ -17,3 +17,7 @@ class SourceError(SchemaError):
     """A schema file could not be read or understood."""
 
 
+class InferError(SchemaError):
+    """A value or type name could not be mapped onto the type lattice."""
+
+
