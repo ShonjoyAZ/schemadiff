@@ -13,3 +13,7 @@ class SchemaError(Exception):
     """Base class for every schemadiff failure."""
 
 
+class SourceError(SchemaError):
+    """A schema file could not be read or understood."""
+
+
