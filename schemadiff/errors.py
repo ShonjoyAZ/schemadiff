@@ -21,3 +21,7 @@ class InferError(SchemaError):
     """A value or type name could not be mapped onto the type lattice."""
 
 
+class CompareError(SchemaError):
+    """Two schemas could not be compared."""
+
+
