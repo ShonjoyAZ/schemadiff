@@ -25,3 +25,7 @@ class CompareError(SchemaError):
     """Two schemas could not be compared."""
 
 
+class MigrationError(SchemaError):
+    """A migration could not be generated for the requested dialect."""
+
+
