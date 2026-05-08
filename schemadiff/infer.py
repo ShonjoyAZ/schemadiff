@@ -1,0 +1,145 @@
+"""Type inference and the canonical type lattice.
+
+Every value seen by schemadiff is reduced to one of eight canonical types::
+
+    null < bool, int < float, date < datetime, string, json
+
+The lattice answers one question: what is the *smallest* type that can hold
+both sides?  ``join`` computes it, so a column of ``1`` and ``2.5`` becomes
+``float``, a column of ``2026-02-11`` and ``2026-02-11T09:00:00Z`` becomes
+``datetime``, and anything mixed with free text becomes ``string``.
+
+Rules:
+
+===========  ==========================  ==================
+left         right                       result
+===========  ==========================  ==================
+X            X                           X
+null         X                           X
+int          float                       float
+date         datetime                    datetime
+json         anything                    json
+anything     anything else               string
+===========  ==========================  ==================
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from datetime import date, datetime
+from typing import Any
+
+from .errors import InferError
+
+NULL = "null"
+BOOL = "bool"
+INT = "int"
+FLOAT = "float"
+DATE = "date"
+DATETIME = "datetime"
+STRING = "string"
+JSON = "json"
+
+#: Canonical type names, from narrowest to widest.
+TYPE_NAMES: tuple[str, ...] = (NULL, BOOL, INT, FLOAT, DATE, DATETIME, STRING, JSON)
+_RANK: dict[str, int] = {name: index for index, name in enumerate(TYPE_NAMES)}
+
+INT_RE = re.compile(r"^[+-]?\d+$")
+FLOAT_RE = re.compile(r"^[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?$")
+DATETIME_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})?$"
+)
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+TRUE_WORDS = frozenset({"true", "yes", "on"})
+FALSE_WORDS = frozenset({"false", "no", "off"})
+
+_SIZE_SUFFIX = re.compile(r"\([^)]*\)")
+_ARRAY_SUFFIX = re.compile(r"(\[\])+$")
+
+_ALIASES: dict[str, str] = {
+    # null
+    "null": NULL,
+    "none": NULL,
+    "nil": NULL,
+    "missing": NULL,
+    # bool
+    "bool": BOOL,
+    "boolean": BOOL,
+    "bit": BOOL,
+    "tinyint(1)": BOOL,
+    # integers
+    "int": INT,
+    "integer": INT,
+    "int2": INT,
+    "int4": INT,
+    "int8": INT,
+    "smallint": INT,
+    "bigint": INT,
+    "tinyint": INT,
+    "mediumint": INT,
+    "serial": INT,
+    "bigserial": INT,
+    "smallserial": INT,
+    "long": INT,
+    # floating point and decimals
+    "float": FLOAT,
+    "float4": FLOAT,
+    "float8": FLOAT,
+    "double": FLOAT,
+    "double precision": FLOAT,
+    "real": FLOAT,
+    "numeric": FLOAT,
+    "decimal": FLOAT,
+    "dec": FLOAT,
+    "money": FLOAT,
+    "number": FLOAT,
+    # temporal
+    "date": DATE,
+    "datetime": DATETIME,
+    "timestamp": DATETIME,
+    "timestamptz": DATETIME,
+    "timestamp with time zone": DATETIME,
+    "timestamp without time zone": DATETIME,
+    # text
+    "string": STRING,
+    "str": STRING,
+    "text": STRING,
+    "varchar": STRING,
+    "nvarchar": STRING,
+    "char": STRING,
+    "nchar": STRING,
+    "character": STRING,
+    "character varying": STRING,
+    "varchar2": STRING,
+    "clob": STRING,
+    "bpchar": STRING,
+    "uuid": STRING,
+    "enum": STRING,
+    "blob": STRING,
+    "bytea": STRING,
+    "binary": STRING,
+    "varbinary": STRING,
+    "name": STRING,
+    "time": STRING,
+    # structured
+    "json": JSON,
+    "jsonb": JSON,
+    "object": JSON,
+    "array": JSON,
+    "dict": JSON,
+    "map": JSON,
+    "record": JSON,
+}
+
+#: Human readable notes used by the renderer when a type changes.
+LATTICE_NOTES: dict[tuple[str, str], str] = {
+    (INT, FLOAT): "integers became decimals",
+    (DATE, DATETIME): "dates gained a time component",
+    (BOOL, STRING): "booleans became text",
+    (INT, STRING): "numbers became text",
+    (FLOAT, STRING): "decimals became text",
+    (DATETIME, STRING): "timestamps became text",
+}
+
+
