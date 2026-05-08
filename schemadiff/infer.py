@@ -143,3 +143,30 @@ LATTICE_NOTES: dict[tuple[str, str], str] = {
 }
 
 
+def normalize_type(raw: str) -> str:
+    """Canonical type name for ``raw``.
+
+    >>> normalize_type("VARCHAR(255)")
+    'string'
+    >>> normalize_type("Timestamp with time zone")
+    'datetime'
+
+    Raises:
+        InferError: when the name is not part of the lattice.
+    """
+    if raw is None:
+        raise InferError("no type given")
+    text = " ".join(str(raw).strip().lower().split())
+    if not text:
+        raise InferError("no type given")
+    text = _ARRAY_SUFFIX.sub("", text)
+    base = " ".join(_SIZE_SUFFIX.sub("", text).split())
+    unsigned = base.split(" unsigned")[0]
+    for candidate in (text, base, unsigned):
+        if candidate in _ALIASES:
+            return _ALIASES[candidate]
+        if candidate in _RANK:
+            return candidate
+    raise InferError(f"unknown type: {raw!r}")
+
+
