@@ -29,3 +29,5 @@ class MigrationError(SchemaError):
     """A migration could not be generated for the requested dialect."""
 
 
+class CliError(SchemaError):
+    """A command line argument was unusable."""
