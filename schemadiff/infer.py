@@ -170,3 +170,11 @@ def normalize_type(raw: str) -> str:
     raise InferError(f"unknown type: {raw!r}")
 
 
+def coerce_type(raw: str, fallback: str = STRING) -> str:
+    """Like :func:`normalize_type` but never raises."""
+    try:
+        return normalize_type(raw)
+    except InferError:
+        return fallback
+
+
