@@ -183,3 +183,8 @@ def map_sql_type(sql_type: str) -> str:
     return coerce_type(sql_type)
 
 
+def rank(type_name: str) -> int:
+    """Position of ``type_name`` in the lattice (narrowest first)."""
+    return _RANK[normalize_type(type_name)]
+
+
