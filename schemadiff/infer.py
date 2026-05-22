@@ -188,3 +188,30 @@ def rank(type_name: str) -> int:
     return _RANK[normalize_type(type_name)]
 
 
+def join(left: str, right: str) -> str:
+    """Least upper bound of two types.
+
+    >>> join("int", "float")
+    'float'
+    >>> join("date", "datetime")
+    'datetime'
+    >>> join("int", "string")
+    'string'
+    """
+    left_type = normalize_type(left)
+    right_type = normalize_type(right)
+    if left_type == right_type:
+        return left_type
+    if left_type == NULL:
+        return right_type
+    if right_type == NULL:
+        return left_type
+    if {left_type, right_type} == {INT, FLOAT}:
+        return FLOAT
+    if {left_type, right_type} == {DATE, DATETIME}:
+        return DATETIME
+    if JSON in (left_type, right_type):
+        return JSON
+    return STRING
+
+
