@@ -266,3 +266,19 @@ def infer_value(value: Any) -> str:
     return STRING
 
 
+def infer_values(values: Iterable[Any]) -> tuple[str, int]:
+    """Infer a column type, returning ``(type, missing_count)``."""
+    inferred = NULL
+    missing = 0
+    seen = 0
+    for value in values:
+        seen += 1
+        kind = infer_value(value)
+        if kind == NULL:
+            missing += 1
+        inferred = join(inferred, kind)
+    if seen == 0:
+        return STRING, 0
+    return inferred, missing
+
+
