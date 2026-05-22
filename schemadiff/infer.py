@@ -215,3 +215,54 @@ def join(left: str, right: str) -> str:
     return STRING
 
 
+def infer_value(value: Any) -> str:
+    """Infer the canonical type of a single value.
+
+    >>> infer_value("42")
+    'int'
+    >>> infer_value("2026-02-11")
+    'date'
+    >>> infer_value({"a": 1})
+    'json'
+    >>> infer_value(None)
+    'null'
+    """
+    if value is None:
+        return NULL
+    if isinstance(value, bool):
+        return BOOL
+    if isinstance(value, int):
+        return INT
+    if isinstance(value, float):
+        return FLOAT
+    if isinstance(value, datetime):
+        return DATETIME
+    if isinstance(value, date):
+        return DATE
+    if isinstance(value, (dict, list, tuple, set)):
+        return JSON
+    text = str(value).strip()
+    if not text:
+        return NULL
+    lowered = text.lower()
+    if lowered in TRUE_WORDS or lowered in FALSE_WORDS:
+        return BOOL
+    if INT_RE.match(text):
+        return INT
+    if FLOAT_RE.match(text):
+        return FLOAT
+    if DATETIME_RE.match(text):
+        try:
+            datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            return STRING
+        return DATETIME
+    if DATE_RE.match(text):
+        try:
+            date.fromisoformat(text)
+        except ValueError:
+            return STRING
+        return DATE
+    return STRING
+
+
