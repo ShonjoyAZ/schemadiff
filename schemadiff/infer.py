@@ -178,3 +178,8 @@ def coerce_type(raw: str, fallback: str = STRING) -> str:
         return fallback
 
 
+def map_sql_type(sql_type: str) -> str:
+    """Map a SQL type spelling onto the lattice, defaulting to ``string``."""
+    return coerce_type(sql_type)
+
+
