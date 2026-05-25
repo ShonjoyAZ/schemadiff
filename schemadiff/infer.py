@@ -287,3 +287,9 @@ def infer_series(values: Iterable[Any]) -> str:
     return infer_values(values)[0]
 
 
+def is_widening(old: str, new: str) -> bool:
+    """True when ``new`` can hold every value of ``old``."""
+    old_type, new_type = normalize_type(old), normalize_type(new)
+    return old_type != new_type and join(old_type, new_type) == new_type
+
+
