@@ -293,3 +293,9 @@ def is_widening(old: str, new: str) -> bool:
     return old_type != new_type and join(old_type, new_type) == new_type
 
 
+def is_narrowing(old: str, new: str) -> bool:
+    """True when ``new`` is strictly narrower than ``old``."""
+    old_type, new_type = normalize_type(old), normalize_type(new)
+    return old_type != new_type and join(old_type, new_type) == old_type
+
+
