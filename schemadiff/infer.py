@@ -282,3 +282,8 @@ def infer_values(values: Iterable[Any]) -> tuple[str, int]:
     return inferred, missing
 
 
+def infer_series(values: Iterable[Any]) -> str:
+    """Infer a column type without the missing count."""
+    return infer_values(values)[0]
+
+
