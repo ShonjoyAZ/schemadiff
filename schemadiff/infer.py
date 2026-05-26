@@ -313,3 +313,29 @@ def describe_change(old: str, new: str) -> str:
     return f"changed {old_type} to {new_type}"
 
 
+def compatibility(old: str, new: str) -> float:
+    """How plausible it is that a column kept its meaning across a type change.
+
+    Used by rename detection: two names only get paired when their types are at
+    least loosely compatible.  Numeric and temporal widenings score highest;
+    anything that involves free text or JSON scores low.
+    """
+    old_type, new_type = normalize_type(old), normalize_type(new)
+    if old_type == new_type:
+        return 1.0
+    if NULL in (old_type, new_type):
+        return 0.5
+    if JSON in (old_type, new_type):
+        return 0.3
+    pair = frozenset({old_type, new_type})
+    if pair in (frozenset({INT, FLOAT}), frozenset({DATE, DATETIME})):
+        return 0.7
+    if STRING in pair:
+        return 0.35
+    if is_widening(old_type, new_type):
+        return 0.5
+    if is_narrowing(old_type, new_type):
+        return 0.4
+    return 0.1
+
+
