@@ -299,3 +299,17 @@ def is_narrowing(old: str, new: str) -> bool:
     return old_type != new_type and join(old_type, new_type) == old_type
 
 
+def describe_change(old: str, new: str) -> str:
+    """One-line explanation of a type change."""
+    old_type, new_type = normalize_type(old), normalize_type(new)
+    if old_type == new_type:
+        return "unchanged"
+    if (old_type, new_type) in LATTICE_NOTES:
+        return LATTICE_NOTES[(old_type, new_type)]
+    if is_widening(old_type, new_type):
+        return f"widened {old_type} to {new_type}"
+    if is_narrowing(old_type, new_type):
+        return f"narrowed {old_type} to {new_type} (values may not fit)"
+    return f"changed {old_type} to {new_type}"
+
+
