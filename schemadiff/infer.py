@@ -339,3 +339,15 @@ def compatibility(old: str, new: str) -> float:
     return 0.1
 
 
+def type_table() -> list[tuple[str, str, str]]:
+    """``(type, accepted values, widens to)`` rows for documentation output."""
+    return [
+        (NULL, "empty cells, JSON null", "every other type"),
+        (BOOL, "true/false/yes/no/on/off", "string"),
+        (INT, "-7, 42, 1000000", "float, string"),
+        (FLOAT, "1.5, 2e3, -0.25", "string"),
+        (DATE, "2026-02-11", "datetime, string"),
+        (DATETIME, "2026-02-11T09:00:00Z", "string"),
+        (STRING, "anything else", "json"),
+        (JSON, "JSON objects and arrays", "—"),
+    ]
