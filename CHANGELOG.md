@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.4.0] - 2026-05-31
+
+- feat(infer): add infer_values
+- feat(infer): add infer_series
+- feat(infer): add is_widening
+- feat(infer): add is_narrowing
+- feat(infer): add describe_change
+- feat(infer): add compatibility
+- feat(infer): add type_table
+- test: extend infer suite
+
 ## [0.3.0] - 2026-04-14
 
 - feat(compare): add diff_schemas
