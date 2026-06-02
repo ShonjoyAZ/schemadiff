@@ -32,3 +32,48 @@ from schemadiff.infer import (
 )
 
 
+class NormalizeTypeTests(unittest.TestCase):
+    def test_canonical_names(self) -> None:
+        for name in TYPE_NAMES:
+            self.assertEqual(normalize_type(name), name)
+
+    def test_sql_spellings(self) -> None:
+        cases = {
+            "VARCHAR(255)": STRING,
+            "character varying(20)": STRING,
+            "TEXT": STRING,
+            "uuid": STRING,
+            "BOOLEAN": BOOL,
+            "TINYINT(1)": BOOL,
+            "SERIAL": INT,
+            "BIGINT": INT,
+            "int unsigned": INT,
+            "NUMERIC(10, 2)": FLOAT,
+            "DOUBLE PRECISION": FLOAT,
+            "money": FLOAT,
+            "DATE": DATE,
+            "TIMESTAMP": DATETIME,
+            "timestamp with time zone": DATETIME,
+            "TIMESTAMPTZ": DATETIME,
+            "JSONB": JSON,
+            "text[]": STRING,
+        }
+        for spelling, expected in cases.items():
+            with self.subTest(spelling=spelling):
+                self.assertEqual(normalize_type(spelling), expected)
+
+    def test_unknown_and_empty(self) -> None:
+        with self.assertRaises(InferError):
+            normalize_type("geometry")
+        with self.assertRaises(InferError):
+            normalize_type("   ")
+        with self.assertRaises(InferError):
+            normalize_type(None)
+
+    def test_coerce_falls_back(self) -> None:
+        self.assertEqual(coerce_type("geometry"), STRING)
+        self.assertEqual(coerce_type("geometry", fallback=JSON), JSON)
+        self.assertEqual(map_sql_type("POINT"), STRING)
+        self.assertEqual(map_sql_type("BIGINT"), INT)
+
+
