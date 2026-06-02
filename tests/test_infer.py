@@ -77,3 +77,47 @@ class NormalizeTypeTests(unittest.TestCase):
         self.assertEqual(map_sql_type("BIGINT"), INT)
 
 
+class InferValueTests(unittest.TestCase):
+    def test_scalars(self) -> None:
+        cases = [
+            (None, NULL),
+            ("", NULL),
+            ("   ", NULL),
+            (True, BOOL),
+            (False, BOOL),
+            (7, INT),
+            (-1.5, FLOAT),
+            (datetime(2026, 2, 11, 9, 0), DATETIME),
+            (date(2026, 2, 11), DATE),
+            ({"a": 1}, JSON),
+            ([1, 2], JSON),
+        ]
+        for value, expected in cases:
+            with self.subTest(value=value):
+                self.assertEqual(infer_value(value), expected)
+
+    def test_strings(self) -> None:
+        cases = {
+            "42": INT,
+            "-7": INT,
+            "1.5": FLOAT,
+            "2e3": FLOAT,
+            "true": BOOL,
+            "NO": BOOL,
+            "2026-02-11": DATE,
+            "2026-02-11T09:00:00Z": DATETIME,
+            "2026-02-11 09:00:00": DATETIME,
+            "2026-02-11T09:00:00.123+02:00": DATETIME,
+            "not a number": STRING,
+            "2026-13-45": STRING,
+            "12,5": STRING,
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(infer_value(text), expected)
+
+    def test_bool_is_not_an_int(self) -> None:
+        self.assertEqual(infer_value(True), BOOL)
+        self.assertEqual(infer_value(1), INT)
+
+
