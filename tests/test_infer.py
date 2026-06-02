@@ -146,3 +146,32 @@ class InferValuesTests(unittest.TestCase):
         self.assertEqual(infer_series(["1", "2"]), INT)
 
 
+class JoinTests(unittest.TestCase):
+    def test_same_type(self) -> None:
+        for name in TYPE_NAMES:
+            self.assertEqual(join(name, name), name)
+
+    def test_null_is_identity(self) -> None:
+        for name in TYPE_NAMES:
+            self.assertEqual(join(NULL, name), name)
+            self.assertEqual(join(name, NULL), name)
+
+    def test_lattice_rules(self) -> None:
+        self.assertEqual(join(INT, FLOAT), FLOAT)
+        self.assertEqual(join(DATE, DATETIME), DATETIME)
+        self.assertEqual(join(JSON, INT), JSON)
+        self.assertEqual(join(JSON, STRING), JSON)
+        self.assertEqual(join(BOOL, INT), STRING)
+        self.assertEqual(join(DATE, STRING), STRING)
+
+    def test_commutative(self) -> None:
+        for left in TYPE_NAMES:
+            for right in TYPE_NAMES:
+                self.assertEqual(join(left, right), join(right, left))
+
+    def test_join_is_associative_on_samples(self) -> None:
+        a = join(join(INT, FLOAT), DATE)
+        b = join(INT, join(FLOAT, DATE))
+        self.assertEqual(a, b)
+
+
