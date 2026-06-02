@@ -121,3 +121,28 @@ class InferValueTests(unittest.TestCase):
         self.assertEqual(infer_value(1), INT)
 
 
+class InferValuesTests(unittest.TestCase):
+    def test_mixed_numeric_widens_to_float(self) -> None:
+        self.assertEqual(infer_values(["1", "2.5"])[0], FLOAT)
+        self.assertEqual(infer_values([1, 2, 3])[0], INT)
+
+    def test_missing_count(self) -> None:
+        inferred, missing = infer_values(["1", "", "  ", None, "4"])
+        self.assertEqual((inferred, missing), (INT, 3))
+
+    def test_empty_series_is_string(self) -> None:
+        self.assertEqual(infer_values([]), (STRING, 0))
+
+    def test_all_null_is_null(self) -> None:
+        self.assertEqual(infer_values(["", None]), (NULL, 2))
+
+    def test_dates_and_datetimes_join(self) -> None:
+        self.assertEqual(infer_values(["2026-02-11", "2026-02-11T09:00:00Z"])[0], DATETIME)
+
+    def test_text_takes_over(self) -> None:
+        self.assertEqual(infer_values([1, "abc"])[0], STRING)
+
+    def test_infer_series_alias(self) -> None:
+        self.assertEqual(infer_series(["1", "2"]), INT)
+
+
