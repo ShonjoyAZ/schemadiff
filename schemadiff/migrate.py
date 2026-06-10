@@ -1,0 +1,59 @@
+"""Turn a diff into something you can actually run.
+
+Two outputs live here:
+
+* SQL suggestions — ``ALTER TABLE`` statements for added, removed, retyped and
+  renamed columns, plus ``CREATE``/``DROP TABLE`` for tables that appeared or
+  vanished.  PostgreSQL, MySQL and SQLite each get the syntax they understand;
+  SQLite cannot retype a column, so it gets a table rebuild instead.
+* a CSV header mapping — what to rename, drop and append when the same data is
+  written with the new headers.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from .compare import ChangeKind, DiffReport, SchemaDiff, TableStatus
+from .errors import MigrationError
+from .infer import NULL
+from .model import Table
+
+DIALECTS: tuple[str, ...] = ("postgres", "mysql", "sqlite")
+
+SQL_TYPES: dict[str, dict[str, str]] = {
+    "postgres": {
+        "int": "INTEGER",
+        "float": "DOUBLE PRECISION",
+        "bool": "BOOLEAN",
+        "date": "DATE",
+        "datetime": "TIMESTAMP",
+        "string": "TEXT",
+        "json": "JSONB",
+        NULL: "TEXT",
+    },
+    "mysql": {
+        "int": "INT",
+        "float": "DOUBLE",
+        "bool": "TINYINT(1)",
+        "date": "DATE",
+        "datetime": "DATETIME",
+        "string": "TEXT",
+        "json": "JSON",
+        NULL: "TEXT",
+    },
+    "sqlite": {
+        "int": "INTEGER",
+        "float": "REAL",
+        "bool": "INTEGER",
+        "date": "TEXT",
+        "datetime": "TEXT",
+        "string": "TEXT",
+        "json": "TEXT",
+        NULL: "TEXT",
+    },
+}
+
+
