@@ -175,3 +175,35 @@ class JoinTests(unittest.TestCase):
         self.assertEqual(a, b)
 
 
+class ChangeTests(unittest.TestCase):
+    def test_widening_and_narrowing(self) -> None:
+        self.assertTrue(is_widening(INT, FLOAT))
+        self.assertFalse(is_widening(FLOAT, INT))
+        self.assertTrue(is_narrowing(FLOAT, INT))
+        self.assertFalse(is_widening(INT, INT))
+
+    def test_describe(self) -> None:
+        self.assertEqual(describe_change(INT, INT), "unchanged")
+        self.assertIn("integers", describe_change(INT, FLOAT))
+        self.assertIn("dates", describe_change(DATE, DATETIME))
+        self.assertIn("narrowed", describe_change(FLOAT, INT))
+        self.assertIn("changed", describe_change(BOOL, DATETIME))
+
+    def test_compatibility_ordering(self) -> None:
+        self.assertEqual(compatibility(INT, INT), 1.0)
+        self.assertGreater(compatibility(INT, FLOAT), compatibility(INT, STRING))
+        self.assertGreater(compatibility(INT, STRING), compatibility(INT, JSON))
+        self.assertGreater(compatibility(INT, FLOAT), compatibility(INT, STRING))
+        self.assertEqual(compatibility(NULL, STRING), 0.5)
+
+    def test_rank(self) -> None:
+        self.assertLess(rank(INT), rank(FLOAT))
+        self.assertLess(rank(STRING), rank(JSON))
+        self.assertEqual([rank(name) for name in TYPE_NAMES], sorted(range(len(TYPE_NAMES))))
+
+    def test_type_table_documents_every_type(self) -> None:
+        rows = type_table()
+        self.assertEqual([row[0] for row in rows], list(TYPE_NAMES))
+        self.assertTrue(all(len(row) == 3 for row in rows))
+
+
