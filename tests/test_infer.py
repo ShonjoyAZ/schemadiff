@@ -207,3 +207,5 @@ class ChangeTests(unittest.TestCase):
         self.assertTrue(all(len(row) == 3 for row in rows))
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
