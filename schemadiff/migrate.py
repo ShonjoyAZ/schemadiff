@@ -57,3 +57,11 @@ SQL_TYPES: dict[str, dict[str, str]] = {
 }
 
 
+def check_dialect(dialect: str) -> str:
+    """Validate a dialect name, returning it lower-cased."""
+    cleaned = dialect.strip().lower()
+    if cleaned not in DIALECTS:
+        raise MigrationError(f"unknown dialect {dialect!r}: expected one of {', '.join(DIALECTS)}")
+    return cleaned
+
+
