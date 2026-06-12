@@ -65,3 +65,12 @@ def check_dialect(dialect: str) -> str:
     return cleaned
 
 
+def sql_type(canonical: str, dialect: str = "postgres") -> str:
+    """SQL spelling for a canonical type in ``dialect``."""
+    chosen = check_dialect(dialect)
+    try:
+        return SQL_TYPES[chosen][canonical]
+    except KeyError as exc:
+        raise MigrationError(f"no {chosen} type for canonical type {canonical!r}") from exc
+
+
