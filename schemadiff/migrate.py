@@ -74,3 +74,11 @@ def sql_type(canonical: str, dialect: str = "postgres") -> str:
         raise MigrationError(f"no {chosen} type for canonical type {canonical!r}") from exc
 
 
+def quote_identifier(name: str, dialect: str = "postgres") -> str:
+    """Quote an identifier the way ``dialect`` expects."""
+    chosen = check_dialect(dialect)
+    if chosen == "mysql":
+        return "`" + name.replace("`", "``") + "`"
+    return '"' + name.replace('"', '""') + '"'
+
+
