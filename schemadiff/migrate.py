@@ -82,3 +82,10 @@ def quote_identifier(name: str, dialect: str = "postgres") -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
+def column_definition(column, dialect: str = "postgres") -> str:
+    """``name type [NOT NULL]`` in dialect syntax."""
+    chosen = check_dialect(dialect)
+    rendered = f"{quote_identifier(column.name, chosen)} {sql_type(column.type, chosen)}"
+    return rendered if column.nullable else rendered + " NOT NULL"
+
+
