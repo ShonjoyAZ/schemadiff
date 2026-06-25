@@ -89,3 +89,10 @@ def column_definition(column, dialect: str = "postgres") -> str:
     return rendered if column.nullable else rendered + " NOT NULL"
 
 
+def create_table_statement(table: Table, dialect: str = "postgres") -> str:
+    """A ``CREATE TABLE`` statement for ``table``."""
+    chosen = check_dialect(dialect)
+    body = ",\n    ".join(column_definition(column, chosen) for column in table.columns)
+    return f"CREATE TABLE {quote_identifier(table.name, chosen)} (\n    {body}\n);"
+
+
