@@ -96,3 +96,8 @@ def create_table_statement(table: Table, dialect: str = "postgres") -> str:
     return f"CREATE TABLE {quote_identifier(table.name, chosen)} (\n    {body}\n);"
 
 
+def drop_table_statement(table_name: str, dialect: str = "postgres") -> str:
+    """A ``DROP TABLE`` statement."""
+    return f"DROP TABLE {quote_identifier(table_name, check_dialect(dialect))};"
+
+
