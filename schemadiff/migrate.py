@@ -101,3 +101,19 @@ def drop_table_statement(table_name: str, dialect: str = "postgres") -> str:
     return f"DROP TABLE {quote_identifier(table_name, check_dialect(dialect))};"
 
 
+def rebuild_statements(table: Table, dialect: str = "sqlite") -> list[str]:
+    """SQLite cannot retype a column, so rebuild the table around the new shape."""
+    chosen = check_dialect(dialect)
+    if chosen != "sqlite":  # pragma: no cover - guarded by callers
+        raise MigrationError("rebuild_statements is only meaningful for sqlite")
+    temp = f"{table.name}__old"
+    columns = ", ".join(quote_identifier(column.name, chosen) for column in table.columns)
+    return [
+        f"ALTER TABLE {quote_identifier(table.name, chosen)} RENAME TO {quote_identifier(temp, chosen)};",
+        create_table_statement(table, chosen),
+        f"INSERT INTO {quote_identifier(table.name, chosen)} ({columns}) "
+        f"SELECT {columns} FROM {quote_identifier(temp, chosen)};",
+        drop_table_statement(temp, chosen),
+    ]
+
+
