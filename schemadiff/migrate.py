@@ -130,3 +130,87 @@ def _retype_statements(diff: SchemaDiff, column, dialect: str) -> list[str]:
     return rebuild_statements(diff.right, chosen)
 
 
+def alter_statements(
+    diff: SchemaDiff,
+    *,
+    dialect: str = "postgres",
+    include_comments: bool = False,
+) -> list[str]:
+    """Every statement needed to turn ``diff.left`` into ``diff.right``."""
+    chosen = check_dialect(dialect)
+    table = quote_identifier(diff.right.name, chosen)
+    statements: list[str] = []
+
+    def block(comment: str, *clauses: str) -> None:
+        if include_comments:
+            statements.append(f"-- {comment}")
+        statements.extend(clauses)
+
+    def type_changes(change) -> bool:
+        return bool(change.old and change.new and change.old.type != change.new.type)
+
+    rebuild = chosen == "sqlite" and any(type_changes(change) for change in diff.changes)
+
+    for change in diff.renamed:
+        old, new = change.old, change.new
+        if old is None or new is None:  # pragma: no cover - construction guarantees both
+            continue
+        comment = f"renamed {old.name} -> {new.name}"
+        if old.type != new.type:
+            comment += " (also retyped)"
+        block(
+            comment,
+            f"ALTER TABLE {table} RENAME COLUMN "
+            f"{quote_identifier(old.name, chosen)} TO {quote_identifier(new.name, chosen)};",
+        )
+        if type_changes(change) and not rebuild:
+            statements.extend(_retype_statements(diff, new, chosen))
+
+    for change in diff.retyped:
+        old, new = change.old, change.new
+        if old is None or new is None:  # pragma: no cover - construction guarantees both
+            continue
+        if old.type != new.type:
+            if rebuild:
+                continue
+            block(f"retyped {new.name}: {change.note}")
+            statements.extend(_retype_statements(diff, new, chosen))
+            continue
+        if include_comments:
+            statements.append(f"-- nullability of {new.name}: {change.note}")
+        name = quote_identifier(new.name, chosen)
+        if chosen == "postgres":
+            action = "DROP NOT NULL" if new.nullable else "SET NOT NULL"
+            statements.append(f"ALTER TABLE {table} ALTER COLUMN {name} {action};")
+        else:
+            suffix = "" if new.nullable else " NOT NULL"
+            statements.append(
+                f"ALTER TABLE {table} MODIFY COLUMN {name} {sql_type(new.type, chosen)}{suffix};"
+            )
+
+    for change in diff.added:
+        column = change.new
+        if column is None:  # pragma: no cover - construction guarantees a new column
+            continue
+        if include_comments:
+            note = "needs a default before backfilling" if not column.nullable else "nullable"
+            statements.append(f"-- added {column.name} ({note})")
+        statements.append(f"ALTER TABLE {table} ADD COLUMN {column_definition(column, chosen)};")
+
+    for change in diff.removed:
+        column = change.old
+        if column is None:  # pragma: no cover - construction guarantees an old column
+            continue
+        if include_comments:
+            statements.append(f"-- removed {column.name} (data will be lost)")
+        statements.append(f"ALTER TABLE {table} DROP COLUMN {quote_identifier(column.name, chosen)};")
+
+    if rebuild:
+        block(
+            "sqlite cannot retype a column, so the table is rebuilt",
+            *rebuild_statements(diff.right, chosen),
+        )
+
+    return statements
+
+
