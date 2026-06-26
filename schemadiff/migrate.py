@@ -117,3 +117,16 @@ def rebuild_statements(table: Table, dialect: str = "sqlite") -> list[str]:
     ]
 
 
+def _retype_statements(diff: SchemaDiff, column, dialect: str) -> list[str]:
+    """Statements that change one column's type."""
+    chosen = check_dialect(dialect)
+    table = quote_identifier(diff.right.name, chosen)
+    name = quote_identifier(column.name, chosen)
+    target = sql_type(column.type, chosen)
+    if chosen == "postgres":
+        return [f"ALTER TABLE {table} ALTER COLUMN {name} TYPE {target} USING {name}::{target};"]
+    if chosen == "mysql":
+        return [f"ALTER TABLE {table} MODIFY COLUMN {name} {target};"]
+    return rebuild_statements(diff.right, chosen)
+
+
