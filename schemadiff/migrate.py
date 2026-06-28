@@ -256,3 +256,53 @@ def migration_script(
     return "\n".join(header + body).rstrip() + "\n"
 
 
+@dataclass(frozen=True)
+class HeaderMapping:
+    """How to rewrite a file header from the left schema to the right one."""
+
+    renames: dict[str, str] = field(default_factory=dict)
+    added: tuple[str, ...] = ()
+    removed: tuple[str, ...] = ()
+    unchanged: tuple[str, ...] = ()
+
+    @property
+    def empty(self) -> bool:
+        """True when the header does not need to change."""
+        return not (self.renames or self.added or self.removed)
+
+    def apply_to(self, header: Sequence[str]) -> list[str]:
+        """Rewrite ``header``: rename, drop, then append new columns."""
+        rewritten: list[str] = []
+        for name in header:
+            if name in self.removed:
+                continue
+            rewritten.append(self.renames.get(name, name))
+        for name in self.added:
+            if name not in rewritten:
+                rewritten.append(name)
+        return rewritten
+
+    def rows(self) -> list[tuple[str, str, str]]:
+        """``(action, before, after)`` rows for the renderer."""
+        rows: list[tuple[str, str, str]] = []
+        for old, new in sorted(self.renames.items()):
+            rows.append(("rename", old, new))
+        for name in self.removed:
+            rows.append(("drop", name, "—"))
+        for name in self.added:
+            rows.append(("add", "—", name))
+        for name in self.unchanged:
+            rows.append(("keep", name, name))
+        return rows
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready view."""
+        return {
+            "renames": dict(sorted(self.renames.items())),
+            "added": list(self.added),
+            "removed": list(self.removed),
+            "unchanged": list(self.unchanged),
+            "empty": self.empty,
+        }
+
+
