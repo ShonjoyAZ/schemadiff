@@ -214,3 +214,45 @@ def alter_statements(
     return statements
 
 
+def migration_script(
+    report: DiffReport,
+    *,
+    dialect: str = "postgres",
+    include_comments: bool = True,
+) -> str:
+    """A commented, runnable migration script for a whole comparison."""
+    chosen = check_dialect(dialect)
+    header = [
+        f"-- schemadiff migration ({chosen})",
+        f"-- from: {report.left_source or 'before'}",
+        f"-- to:   {report.right_source or 'after'}",
+        f"-- summary: {report.summary()}",
+        "",
+    ]
+    if report.identical:
+        return "\n".join(header + ["-- schemas are identical; nothing to migrate"])
+
+    body: list[str] = []
+    for table in report.tables:
+        if table.status is TableStatus.ADDED:
+            if include_comments:
+                body.append(f"-- table {table.name} is new")
+            if table.table is not None:
+                body.append(create_table_statement(table.table, chosen))
+            body.append("")
+            continue
+        if table.status is TableStatus.REMOVED:
+            if include_comments:
+                body.append(f"-- table {table.name} is gone")
+            body.append(drop_table_statement(table.name, chosen))
+            body.append("")
+            continue
+        if table.diff is None:
+            continue
+        if include_comments:
+            body.append(f"-- table {table.name}: {table.diff.summary()}")
+        body.extend(alter_statements(table.diff, dialect=chosen, include_comments=include_comments))
+        body.append("")
+    return "\n".join(header + body).rstrip() + "\n"
+
+
