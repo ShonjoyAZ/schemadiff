@@ -338,3 +338,23 @@ def csv_header_mapping(diff: SchemaDiff) -> HeaderMapping:
     )
 
 
+def header_mapping(report: DiffReport) -> HeaderMapping:
+    """Header mapping across every compared table (first table wins on clashes)."""
+    renames: dict[str, str] = {}
+    added: list[str] = []
+    removed: list[str] = []
+    unchanged: list[str] = []
+    for table in report.tables:
+        if table.diff is None:
+            continue
+        mapping = csv_header_mapping(table.diff)
+        renames.update(mapping.renames)
+        added.extend(mapping.added)
+        removed.extend(mapping.removed)
+        unchanged.extend(mapping.unchanged)
+    return HeaderMapping(
+        renames=renames,
+        added=tuple(dict.fromkeys(added)),
+        removed=tuple(dict.fromkeys(removed)),
+        unchanged=tuple(dict.fromkeys(unchanged)),
+    )
