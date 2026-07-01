@@ -306,3 +306,35 @@ class HeaderMapping:
         }
 
 
+def csv_header_mapping(diff: SchemaDiff) -> HeaderMapping:
+    """Header mapping implied by one table's diff."""
+    renames: dict[str, str] = {}
+    added: list[str] = []
+    removed: list[str] = []
+    changed_names: set[str] = set()
+    for change in diff.changes:
+        if change.kind is ChangeKind.RENAMED and change.old and change.new:
+            renames[change.old.name] = change.new.name
+            changed_names.add(change.old.name)
+            changed_names.add(change.new.name)
+        elif change.kind is ChangeKind.ADDED and change.new is not None:
+            added.append(change.new.name)
+            changed_names.add(change.new.name)
+        elif change.kind is ChangeKind.REMOVED and change.old is not None:
+            removed.append(change.old.name)
+            changed_names.add(change.old.name)
+        elif change.kind is ChangeKind.RETYPED and change.new is not None:
+            changed_names.add(change.new.name)
+    unchanged = [
+        column.name
+        for column in diff.left.columns
+        if column.name not in changed_names and diff.right.column(column.name) is not None
+    ]
+    return HeaderMapping(
+        renames=renames,
+        added=tuple(added),
+        removed=tuple(removed),
+        unchanged=tuple(unchanged),
+    )
+
+
