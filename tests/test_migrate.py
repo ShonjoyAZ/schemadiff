@@ -26,3 +26,7 @@ from schemadiff.model import Column, Schema, Table
 from .support import load
 
 
+def column(name: str, type_name: str = "string", nullable: bool = True) -> Column:
+    return Column(name, type_name, nullable=nullable)
+
+
