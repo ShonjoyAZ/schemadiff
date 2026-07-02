@@ -34,3 +34,22 @@ def table(name: str, *columns: Column) -> Table:
     return Table(name, columns)
 
 
+def sample_diff():
+    left = table(
+        "customers",
+        column("id", "int", False),
+        column("email", "string", False),
+        column("total", "int", False),
+        column("notes"),
+    )
+    right = table(
+        "customers",
+        column("id", "int", False),
+        column("email_address", "string", False),
+        column("total", "float", False),
+        column("status", "string", False),
+        column("created", "date"),
+    )
+    return diff_tables(left, right)
+
+
