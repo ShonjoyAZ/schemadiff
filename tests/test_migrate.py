@@ -30,3 +30,7 @@ def column(name: str, type_name: str = "string", nullable: bool = True) -> Colum
     return Column(name, type_name, nullable=nullable)
 
 
+def table(name: str, *columns: Column) -> Table:
+    return Table(name, columns)
+
+
