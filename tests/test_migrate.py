@@ -92,3 +92,64 @@ class DialectTests(unittest.TestCase):
             rebuild_statements(table("t", column("id", "int")), "postgres")
 
 
+class AlterStatementTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.diff = sample_diff()
+
+    def test_postgres(self) -> None:
+        statements = alter_statements(self.diff, dialect="postgres")
+        joined = "\n".join(statements)
+        self.assertIn('RENAME COLUMN "email" TO "email_address"', joined)
+        self.assertIn('ALTER COLUMN "total" TYPE DOUBLE PRECISION USING "total"::DOUBLE PRECISION', joined)
+        self.assertIn('ADD COLUMN "status" TEXT NOT NULL', joined)
+        self.assertIn('ADD COLUMN "created" DATE', joined)
+        self.assertIn('DROP COLUMN "notes"', joined)
+        self.assertNotIn("MODIFY COLUMN", joined)
+
+    def test_mysql(self) -> None:
+        joined = "\n".join(alter_statements(self.diff, dialect="mysql"))
+        self.assertIn("RENAME COLUMN `email` TO `email_address`", joined)
+        self.assertIn("MODIFY COLUMN `total` DOUBLE", joined)
+        self.assertIn("ADD COLUMN `status` TEXT NOT NULL", joined)
+        self.assertNotIn("USING", joined)
+
+    def test_sqlite_rebuilds_once(self) -> None:
+        statements = alter_statements(self.diff, dialect="sqlite")
+        joined = "\n".join(statements)
+        self.assertEqual(joined.count("RENAME TO"), 1)
+        self.assertEqual(joined.count("CREATE TABLE"), 1)
+        self.assertIn("INSERT INTO", joined)
+        self.assertNotIn("ALTER COLUMN", joined)
+
+    def test_comments_are_optional(self) -> None:
+        with_comments = alter_statements(self.diff, include_comments=True)
+        self.assertTrue(any(statement.startswith("--") for statement in with_comments))
+        without = alter_statements(self.diff)
+        self.assertFalse(any(statement.startswith("--") for statement in without))
+
+    def test_rename_with_retype_emits_both(self) -> None:
+        diff = diff_tables(
+            table("t", column("cust_id", "int", False)),
+            table("t", column("customer_id", "float", False)),
+        )
+        statements = alter_statements(diff, dialect="postgres", include_comments=True)
+        self.assertTrue(any("RENAME COLUMN" in statement for statement in statements))
+        self.assertTrue(any("ALTER COLUMN" in statement and "TYPE" in statement for statement in statements))
+        self.assertTrue(any("also retyped" in statement for statement in statements))
+
+    def test_nullability_only_change(self) -> None:
+        diff = diff_tables(
+            table("t", column("email", "string", True)),
+            table("t", column("email", "string", False)),
+        )
+        postgres = alter_statements(diff, dialect="postgres")
+        self.assertEqual(len(postgres), 1)
+        self.assertIn("SET NOT NULL", postgres[0])
+        mysql = alter_statements(diff, dialect="mysql")
+        self.assertIn("MODIFY COLUMN `email` TEXT NOT NULL", mysql[0])
+
+    def test_identical_diff_has_no_statements(self) -> None:
+        diff = diff_tables(table("t", column("id", "int")), table("t", column("id", "int")))
+        self.assertEqual(alter_statements(diff), [])
+
+
