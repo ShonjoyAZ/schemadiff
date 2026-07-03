@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.5.0] - 2026-07-03
+
+- feat(migrate): add migration_script
+- feat(migrate): add HeaderMapping
+- feat(migrate): add csv_header_mapping
+- feat(migrate): add header_mapping
+- test: extend migrate suite
+- test: cover column
+- test: cover table
+- test: cover sample_diff
+
 ## [0.4.0] - 2026-05-31
 
 - feat(infer): add infer_values
