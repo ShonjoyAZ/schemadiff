@@ -153,3 +153,36 @@ class AlterStatementTests(unittest.TestCase):
         self.assertEqual(alter_statements(diff), [])
 
 
+class ScriptTests(unittest.TestCase):
+    def test_identical_report(self) -> None:
+        report = diff_schemas(
+            Schema.from_table(table("t", column("id", "int"))),
+            Schema.from_table(table("t", column("id", "int"))),
+        )
+        script = migration_script(report)
+        self.assertIn("nothing to migrate", script)
+        self.assertIn("-- schemadiff migration (postgres)", script)
+
+    def test_added_and_removed_tables(self) -> None:
+        left = Schema((table("a", column("id", "int")), table("gone", column("id", "int"))))
+        right = Schema((table("a", column("id", "int")), table("fresh", column("id", "int"))))
+        script = migration_script(diff_schemas(left, right), dialect="postgres")
+        self.assertIn('CREATE TABLE "fresh"', script)
+        self.assertIn('DROP TABLE "gone";', script)
+        self.assertIn("is new", script)
+        self.assertIn("is gone", script)
+
+    def test_dialect_and_sources_in_header(self) -> None:
+        report = diff_schemas(load("orders_before.csv"), load("orders_after.csv"))
+        script = migration_script(report, dialect="mysql")
+        self.assertIn("(mysql)", script)
+        self.assertIn("orders_before.csv", script)
+        self.assertIn("orders_after.csv", script)
+        self.assertIn("ALTER TABLE `orders_after`", script)
+
+    def test_unknown_dialect(self) -> None:
+        report = diff_schemas(load("orders_before.csv"), load("orders_after.csv"))
+        with self.assertRaises(MigrationError):
+            migration_script(report, dialect="oracle")
+
+
