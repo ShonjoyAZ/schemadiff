@@ -234,3 +234,5 @@ class HeaderMappingTests(unittest.TestCase):
         self.assertEqual(mapping.unchanged, ("id",))
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
