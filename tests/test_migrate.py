@@ -186,3 +186,51 @@ class ScriptTests(unittest.TestCase):
             migration_script(report, dialect="oracle")
 
 
+class HeaderMappingTests(unittest.TestCase):
+    def test_fixture_mapping(self) -> None:
+        report = diff_schemas(load("customers_before.csv"), load("customers_after.csv"))
+        mapping = header_mapping(report)
+        self.assertEqual(mapping.renames, {"email": "email_address"})
+        self.assertEqual(mapping.added, ("loyalty_tier",))
+        self.assertEqual(mapping.removed, ("fax",))
+        self.assertIn("full_name", mapping.unchanged)
+        self.assertNotIn("age", mapping.unchanged)  # retyped
+        self.assertFalse(mapping.empty)
+
+    def test_apply_to_header(self) -> None:
+        mapping = HeaderMapping(
+            renames={"email": "email_address"},
+            added=("loyalty_tier",),
+            removed=("fax",),
+        )
+        self.assertEqual(
+            mapping.apply_to(["id", "email", "fax"]),
+            ["id", "email_address", "loyalty_tier"],
+        )
+        self.assertEqual(mapping.apply_to(["id", "loyalty_tier"]), ["id", "loyalty_tier"])
+
+    def test_rows_and_empty(self) -> None:
+        mapping = HeaderMapping(renames={"a": "b"}, added=("c",), removed=("d",), unchanged=("e",))
+        self.assertEqual(
+            mapping.rows(),
+            [("rename", "a", "b"), ("drop", "d", "—"), ("add", "—", "c"), ("keep", "e", "e")],
+        )
+        self.assertTrue(HeaderMapping().empty)
+        self.assertEqual(HeaderMapping().apply_to(["x"]), ["x"])
+
+    def test_to_dict(self) -> None:
+        payload = HeaderMapping(renames={"a": "b"}, added=("c",)).to_dict()
+        self.assertEqual(payload["renames"], {"a": "b"})
+        self.assertEqual(payload["added"], ["c"])
+        self.assertFalse(payload["empty"])
+
+    def test_single_diff_mapping(self) -> None:
+        diff = diff_tables(
+            table("t", column("id", "int"), column("note")),
+            table("t", column("id", "int"), column("notes")),
+        )
+        mapping = csv_header_mapping(diff)
+        self.assertEqual(mapping.renames, {"note": "notes"})
+        self.assertEqual(mapping.unchanged, ("id",))
+
+
