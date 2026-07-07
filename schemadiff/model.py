@@ -189,3 +189,87 @@ class Table:
         return f"{self.name}({', '.join(column.name for column in self.columns)})"
 
 
+@dataclass(frozen=True, eq=False)
+class Schema:
+    """A named collection of tables, e.g. everything in one DDL file."""
+
+    tables: Sequence[Table] = ()
+    source: str | None = None
+    metadata: Mapping[str, Any] = field(default_factory=dict, repr=False)
+
+    def __post_init__(self) -> None:
+        tables = tuple(self.tables)
+        seen: set[str] = set()
+        duplicates: list[str] = []
+        for table in tables:
+            if not isinstance(table, Table):
+                raise SchemaError("a schema contains something that is not a Table")
+            if table.name in seen:
+                duplicates.append(table.name)
+            seen.add(table.name)
+        if duplicates:
+            raise SchemaError(f"duplicate table(s): {', '.join(sorted(duplicates))}")
+        object.__setattr__(self, "tables", tables)
+
+    @classmethod
+    def from_table(cls, table: Table, *, source: str | None = None) -> Schema:
+        """Wrap a single table in a schema."""
+        return cls(tables=(table,), source=source or table.source)
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """Table names in declaration order."""
+        return tuple(table.name for table in self.tables)
+
+    def table(self, name: str) -> Table | None:
+        """Table called ``name``, or ``None``."""
+        for table in self.tables:
+            if table.name == name:
+                return table
+        return None
+
+    def single(self) -> Table:
+        """The only table in the schema.
+
+        Raises:
+            SchemaError: when the schema does not hold exactly one table.
+        """
+        if len(self.tables) != 1:
+            raise SchemaError(
+                f"expected exactly one table, found {len(self.tables)}: {', '.join(self.names)}"
+            )
+        return self.tables[0]
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready view."""
+        return {
+            "source": self.source,
+            "tables": [table.to_dict() for table in self.tables],
+        }
+
+    def __len__(self) -> int:
+        return len(self.tables)
+
+    def __iter__(self) -> Iterator[Table]:
+        return iter(self.tables)
+
+    def __contains__(self, name: object) -> bool:
+        return isinstance(name, str) and self.table(name) is not None
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Schema):
+            return NotImplemented
+        return {table.name: table for table in self.tables} == {
+            table.name: table for table in other.tables
+        }
+
+    def __lt__(self, other: Schema) -> bool:
+        if not isinstance(other, Schema):  # pragma: no cover - defensive
+            return NotImplemented
+        return self.names < other.names
+
+    def __hash__(self) -> int:
+        return hash(tuple(sorted(table.hash_key for table in self.tables)))
+
+    def __str__(self) -> str:
+        return f"Schema({', '.join(self.names)})"
