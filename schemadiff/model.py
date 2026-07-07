@@ -70,3 +70,122 @@ class Column:
         return self.definition
 
 
+@dataclass(frozen=True, eq=False)
+class Table:
+    """An ordered collection of columns with a name."""
+
+    name: str = "table"
+    columns: Sequence[Column] = ()
+    row_count: int | None = None
+    sample_size: int | None = None
+    source: str | None = None
+    metadata: Mapping[str, Any] = field(default_factory=dict, repr=False)
+
+    def __post_init__(self) -> None:
+        name = self.name.strip() if isinstance(self.name, str) else ""
+        if not name:
+            raise SchemaError("a table needs a non-empty name")
+        columns = tuple(self.columns)
+        seen: set[str] = set()
+        duplicates: list[str] = []
+        for column in columns:
+            if not isinstance(column, Column):
+                raise SchemaError(f"table {name!r} contains something that is not a Column")
+            if column.name in seen:
+                duplicates.append(column.name)
+            seen.add(column.name)
+        if duplicates:
+            raise SchemaError(f"table {name!r} has duplicate column(s): {', '.join(sorted(duplicates))}")
+        for attribute in ("row_count", "sample_size"):
+            value = getattr(self, attribute)
+            if value is not None and value < 0:
+                raise SchemaError(f"table {name!r}: {attribute} cannot be negative")
+        object.__setattr__(self, "name", name)
+        object.__setattr__(self, "columns", columns)
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """Column names in declaration order."""
+        return tuple(column.name for column in self.columns)
+
+    @property
+    def hash_key(self) -> tuple[str, tuple[tuple[str, str, bool], ...]]:
+        """Stable hash input: the table name and its sorted column keys."""
+        return (self.name, tuple(sorted(column.key for column in self.columns)))
+
+    @property
+    def sorted_columns(self) -> tuple[Column, ...]:
+        """Columns ordered by name."""
+        return tuple(sorted(self.columns))
+
+    def column(self, name: str) -> Column | None:
+        """Column called ``name``, or ``None``."""
+        for column in self.columns:
+            if column.name == name:
+                return column
+        return None
+
+    def require(self, name: str) -> Column:
+        """Column called ``name``.
+
+        Raises:
+            SchemaError: when the column does not exist.
+        """
+        found = self.column(name)
+        if found is None:
+            raise SchemaError(f"table {self.name!r} has no column {name!r}")
+        return found
+
+    def types(self) -> dict[str, str]:
+        """Mapping of column name to canonical type."""
+        return {column.name: column.type for column in self.columns}
+
+    def with_columns(self, columns: Sequence[Column]) -> Table:
+        """Copy of this table with different columns."""
+        return Table(
+            name=self.name,
+            columns=columns,
+            row_count=self.row_count,
+            sample_size=self.sample_size,
+            source=self.source,
+            metadata=self.metadata,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready view."""
+        return {
+            "name": self.name,
+            "columns": [column.to_dict() for column in self.columns],
+            "row_count": self.row_count,
+            "sample_size": self.sample_size,
+            "source": self.source,
+        }
+
+    def __len__(self) -> int:
+        return len(self.columns)
+
+    def __iter__(self) -> Iterator[Column]:
+        return iter(self.columns)
+
+    def __contains__(self, name: object) -> bool:
+        return isinstance(name, str) and self.column(name) is not None
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Table):
+            return NotImplemented
+        return self.name == other.name and {c.name: c for c in self.columns} == {
+            c.name: c for c in other.columns
+        }
+
+    def __lt__(self, other: Table) -> bool:
+        if not isinstance(other, Table):  # pragma: no cover - defensive
+            return NotImplemented
+        return self.name < other.name
+
+    def __hash__(self) -> int:
+        return hash(self.hash_key)
+
+    def __str__(self) -> str:
+        return f"{self.name}({', '.join(column.name for column in self.columns)})"
+
+
