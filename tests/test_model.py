@@ -8,3 +8,15 @@ from schemadiff.errors import SchemaError
 from schemadiff.model import Column, Schema, Table
 
 
+def customers() -> Table:
+    return Table(
+        "customers",
+        (
+            Column("id", "int", nullable=False),
+            Column("email", "string", nullable=False),
+        ),
+        row_count=3,
+        source="customers.csv",
+    )
+
+
