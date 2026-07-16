@@ -155,3 +155,5 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(str(customers()), "customers(id, email)")
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
