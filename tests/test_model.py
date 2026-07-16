@@ -114,3 +114,44 @@ class TableTests(unittest.TestCase):
         self.assertEqual(table.names, ("id", "email", "age"))
 
 
+class SchemaTests(unittest.TestCase):
+    def test_from_table(self) -> None:
+        schema = Schema.from_table(customers())
+        self.assertEqual(schema.names, ("customers",))
+        self.assertEqual(schema.single().name, "customers")
+        self.assertEqual(schema.source, "customers.csv")
+
+    def test_single_requires_exactly_one_table(self) -> None:
+        with self.assertRaises(SchemaError):
+            Schema().single()
+        with self.assertRaises(SchemaError):
+            Schema((customers(), Table("other", ()))).single()
+
+    def test_lookup(self) -> None:
+        schema = Schema((customers(), Table("orders", ())))
+        self.assertIsNotNone(schema.table("orders"))
+        self.assertIsNone(schema.table("missing"))
+        self.assertIn("orders", schema)
+        self.assertEqual(len(schema), 2)
+
+    def test_duplicate_tables_rejected(self) -> None:
+        with self.assertRaises(SchemaError):
+            Schema((customers(), customers()))
+
+    def test_equality_ignores_order_and_source(self) -> None:
+        first = Schema((customers(), Table("orders", ())))
+        second = Schema((Table("orders", ()), customers()), source="dump.sql")
+        self.assertEqual(first, second)
+        self.assertEqual(hash(first), hash(second))
+        self.assertNotEqual(first, Schema((customers(),)))
+
+    def test_to_dict(self) -> None:
+        payload = Schema((customers(),), source="dump.sql").to_dict()
+        self.assertEqual(payload["source"], "dump.sql")
+        self.assertEqual(payload["tables"][0]["name"], "customers")
+
+    def test_str(self) -> None:
+        self.assertEqual(str(Schema((customers(),))), "Schema(customers)")
+        self.assertEqual(str(customers()), "customers(id, email)")
+
+
