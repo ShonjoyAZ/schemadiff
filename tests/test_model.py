@@ -56,3 +56,61 @@ class ColumnTests(unittest.TestCase):
         )
 
 
+class TableTests(unittest.TestCase):
+    def test_accessors(self) -> None:
+        table = customers()
+        self.assertEqual(table.names, ("id", "email"))
+        self.assertEqual(table.column("email").type, "string")
+        self.assertIsNone(table.column("missing"))
+        self.assertEqual(table.require("id").name, "id")
+        self.assertIn("email", table)
+        self.assertNotIn("missing", table)
+        self.assertEqual(len(table), 2)
+        self.assertEqual(table.types(), {"id": "int", "email": "string"})
+
+    def test_require_unknown_column(self) -> None:
+        with self.assertRaises(SchemaError):
+            customers().require("missing")
+
+    def test_duplicate_columns_are_rejected(self) -> None:
+        with self.assertRaises(SchemaError):
+            Table("t", (Column("id", "int"), Column("id", "string")))
+
+    def test_equality_ignores_row_count_source_and_order(self) -> None:
+        base = Table("t", (Column("a", "int"), Column("b", "string")))
+        reordered = Table(
+            "t",
+            (Column("b", "string"), Column("a", "int")),
+            row_count=99,
+            source="other.csv",
+            metadata={"kind": "csv"},
+        )
+        self.assertEqual(base, reordered)
+        self.assertEqual(hash(base), hash(reordered))
+        self.assertNotEqual(base, Table("t", (Column("a", "int"),)))
+
+    def test_ordering_by_name(self) -> None:
+        self.assertLess(Table("a", ()), Table("b", ()))
+        self.assertEqual(sorted([Table("b", ()), Table("a", ())])[0].name, "a")
+
+    def test_with_columns_keeps_context(self) -> None:
+        table = customers().with_columns((Column("id", "int", nullable=False),))
+        self.assertEqual(table.name, "customers")
+        self.assertEqual(table.row_count, 3)
+        self.assertEqual(len(table), 1)
+
+    def test_negative_counts_rejected(self) -> None:
+        with self.assertRaises(SchemaError):
+            Table("t", (), row_count=-1)
+
+    def test_to_dict(self) -> None:
+        payload = customers().to_dict()
+        self.assertEqual(payload["name"], "customers")
+        self.assertEqual(payload["row_count"], 3)
+        self.assertEqual(payload["columns"][0]["name"], "id")
+
+    def test_new_column_in_place(self) -> None:
+        table = customers().with_columns(customers().columns + (Column("age", "int"),))
+        self.assertEqual(table.names, ("id", "email", "age"))
+
+
