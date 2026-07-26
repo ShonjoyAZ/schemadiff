@@ -38,3 +38,39 @@ KIND_LABELS: dict[str, str] = {
 }
 
 
+class Style:
+    """Minimal ANSI helper; ``Style(False)`` produces pure text."""
+
+    def __init__(self, enabled: bool = False) -> None:
+        self.enabled = enabled
+
+    def paint(self, code: str, text: str) -> str:
+        """Wrap ``text`` in ``code`` when colour is on."""
+        return f"\x1b[{code}m{text}{RESET}" if self.enabled and code else text
+
+    def bold(self, text: str) -> str:
+        """Bold text."""
+        return self.paint("1", text)
+
+    def dim(self, text: str) -> str:
+        """Dim text."""
+        return self.paint("2", text)
+
+    def good(self, text: str) -> str:
+        """Green text."""
+        return self.paint("32", text)
+
+    def bad(self, text: str) -> str:
+        """Red text."""
+        return self.paint("31", text)
+
+    def warn(self, text: str) -> str:
+        """Yellow text."""
+        return self.paint("33", text)
+
+    def kind(self, kind: ChangeKind | str, text: str | None = None) -> str:
+        """Colour text by change kind."""
+        value = kind.value if isinstance(kind, ChangeKind) else str(kind)
+        return self.paint(KIND_CODES.get(value, "0"), text if text is not None else value)
+
+
