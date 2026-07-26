@@ -74,3 +74,8 @@ class Style:
         return self.paint(KIND_CODES.get(value, "0"), text if text is not None else value)
 
 
+def strip_ansi(text: str) -> str:
+    """Remove ANSI escapes."""
+    return ANSI_RE.sub("", text)
+
+
