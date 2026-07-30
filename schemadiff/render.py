@@ -79,3 +79,8 @@ def strip_ansi(text: str) -> str:
     return ANSI_RE.sub("", text)
 
 
+def visible_width(text: str) -> int:
+    """Length ignoring colour escapes."""
+    return len(strip_ansi(text))
+
+
