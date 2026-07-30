@@ -84,3 +84,13 @@ def visible_width(text: str) -> int:
     return len(strip_ansi(text))
 
 
+def truncate(text: str, width: int) -> str:
+    """Cut to ``width`` visible characters with an ellipsis."""
+    if width <= 0:
+        return ""
+    if visible_width(text) <= width:
+        return text
+    plain = strip_ansi(text)
+    return "…" if width == 1 else plain[: width - 1] + "…"
+
+
