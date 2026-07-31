@@ -152,3 +152,10 @@ def heading(title: str, *, width: int = 44, style: Style | None = None) -> str:
     return style.dim(prefix + "─" * max(0, width - len(prefix)))
 
 
+def summary_line(diff: SchemaDiff) -> str:
+    """``2 added, 1 removed, 1 retyped, 1 renamed`` for one table."""
+    counts = diff.counts()
+    parts = [f"{count} {kind}" for kind, count in counts.items() if count]
+    return ", ".join(parts) if parts else "no differences"
+
+
