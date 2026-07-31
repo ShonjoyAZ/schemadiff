@@ -100,3 +100,9 @@ def pad(text: str, width: int, *, right: bool = False) -> str:
     return (" " * gap + truncate(text, width)) if right else (truncate(text, width) + " " * gap)
 
 
+def resolve_width(explicit: int | None, *, default: int = 100, minimum: int = 32, maximum: int = 200) -> int:
+    """Clamp an explicit width, falling back to ``default``."""
+    width = explicit if explicit else default
+    return max(minimum, min(maximum, int(width)))
+
+
