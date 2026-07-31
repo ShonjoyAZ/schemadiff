@@ -106,3 +106,40 @@ def resolve_width(explicit: int | None, *, default: int = 100, minimum: int = 32
     return max(minimum, min(maximum, int(width)))
 
 
+def table(
+    headers: Sequence[str],
+    rows: Sequence[Sequence[str]],
+    *,
+    width: int = 100,
+    align_right: Iterable[int] = (),
+    style: Style | None = None,
+    separator: bool = True,
+) -> str:
+    """Aligned table that shrinks its widest column until it fits ``width``."""
+    style = style or Style(False)
+    right = set(align_right)
+    widths = [visible_width(header) for header in headers]
+    for row in rows:
+        for index, cell in enumerate(row):
+            widths[index] = max(widths[index], visible_width(cell))
+    while sum(widths) + 2 * (len(widths) - 1) > width:
+        widest = max(range(len(widths)), key=lambda index: widths[index])
+        if widths[widest] <= 6:
+            break
+        widths[widest] -= 1
+
+    last = len(widths) - 1
+
+    def render(text: str, index: int) -> str:
+        if index == last:
+            return truncate(text, widths[index])
+        return pad(text, widths[index], right=index in right)
+
+    lines = [style.bold("  ".join(render(header, index) for index, header in enumerate(headers)))]
+    if separator:
+        lines.append(style.dim("  ".join("─" * widths[index] for index in range(len(widths)))))
+    for row in rows:
+        lines.append("  ".join(render(cell, index) for index, cell in enumerate(row)))
+    return "\n".join(lines)
+
+
