@@ -163,3 +163,10 @@ def _change_label(change_kind: ChangeKind) -> str:
     return f"{change_kind.symbol} {KIND_LABELS[change_kind.value]}"
 
 
+def _shape(column) -> str:
+    """Type and nullability of a column, used in the Before/After columns."""
+    if column is None:
+        return "—"
+    return column.type + ("" if column.nullable else " NOT NULL")
+
+
