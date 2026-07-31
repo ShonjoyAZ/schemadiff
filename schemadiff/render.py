@@ -159,3 +159,7 @@ def summary_line(diff: SchemaDiff) -> str:
     return ", ".join(parts) if parts else "no differences"
 
 
+def _change_label(change_kind: ChangeKind) -> str:
+    return f"{change_kind.symbol} {KIND_LABELS[change_kind.value]}"
+
+
