@@ -143,3 +143,12 @@ def table(
     return "\n".join(lines)
 
 
+def heading(title: str, *, width: int = 44, style: Style | None = None) -> str:
+    """A dim section heading padded to ``width``, shortening long titles."""
+    style = style or Style(False)
+    if len(title) + 5 > width:
+        title = truncate(title, max(1, width - 6))
+    prefix = f"── {title} "
+    return style.dim(prefix + "─" * max(0, width - len(prefix)))
+
+
