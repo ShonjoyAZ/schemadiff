@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.6.0] - 2026-08-10
+
+- feat(render): add truncate
+- feat(render): add pad
+- feat(render): add resolve_width
+- feat(render): add table
+- feat(render): add heading
+- feat(render): add summary_line
+- feat(render): extend render.py
+- feat(render): extend render.py
+
 ## [0.5.0] - 2026-07-03
 
 - feat(migrate): add migration_script
