@@ -267,3 +267,8 @@ def render_report(report: DiffReport, *, width: int = 100, style: Style | None =
     return "\n".join(lines).rstrip()
 
 
+def render_json(report: DiffReport) -> str:
+    """The comparison as indented JSON."""
+    return json.dumps(report.to_dict(), indent=2, sort_keys=False)
+
+
