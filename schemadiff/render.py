@@ -170,3 +170,33 @@ def _shape(column) -> str:
     return column.type + ("" if column.nullable else " NOT NULL")
 
 
+def change_rows(diff: SchemaDiff, *, width: int = 100, style: Style | None = None) -> tuple[list[str], list[list[str]]]:
+    """Headers and rows for a diff table, trimmed to what fits ``width``."""
+    style = style or Style(False)
+    wide = width >= 96
+    medium = width >= 66
+
+    headers = ["Change", "Column"]
+    if medium:
+        headers += ["Before", "After"]
+    if wide:
+        headers.append("Note")
+    if not medium:
+        headers.append("Detail")
+
+    rows: list[list[str]] = []
+    for change in diff.changes:
+        before = _shape(change.old)
+        after = _shape(change.new)
+        note = change.note or change.description
+        row = [style.kind(change.kind, _change_label(change.kind)), change.name]
+        if medium:
+            row += [before, after]
+        if wide:
+            row.append(note)
+        if not medium:
+            row.append(f"{before} → {after}")
+        rows.append(row)
+    return headers, rows
+
+
