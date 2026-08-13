@@ -225,3 +225,45 @@ def render_diff(
     return "\n".join(lines)
 
 
+def render_report(report: DiffReport, *, width: int = 100, style: Style | None = None) -> str:
+    """Render a whole comparison, one block per table."""
+    style = style or Style(False)
+    left = report.left_source or "left"
+    right = report.right_source or "right"
+    budget = max(10, width - len("schemadiff ") - len(" → "))
+    half = budget // 2
+    lines = [
+        f"{style.bold('schemadiff')} {truncate(left, half)} → {truncate(right, budget - half)}",
+        style.dim(truncate(f"summary: {report.summary()}", width)),
+        "",
+    ]
+    for entry in report.tables:
+        if entry.status is TableStatus.ADDED:
+            columns = ", ".join(column.name for column in (entry.table.columns if entry.table else ()))
+            lines.append(truncate(style.good(f"+ table {entry.name} added ({columns or 'no columns'})"), width))
+            lines.append("")
+            continue
+        if entry.status is TableStatus.REMOVED:
+            columns = ", ".join(column.name for column in (entry.table.columns if entry.table else ()))
+            lines.append(truncate(style.bad(f"- table {entry.name} removed ({columns or 'no columns'})"), width))
+            lines.append("")
+            continue
+        if entry.diff is None:  # pragma: no cover - compared entries always carry a diff
+            continue
+        left_name = entry.diff.left.name
+        right_name = entry.diff.right.name
+        label = left_name if left_name == right_name else f"{left_name} → {right_name}"
+        lines.append(heading(f"table {label}", width=width, style=style))
+        headers, rows = change_rows(entry.diff, width=width, style=style)
+        if entry.diff.identical:
+            lines.append(style.good("no differences"))
+        else:
+            lines.append(table(headers, rows, width=width, style=style))
+        lines.append("")
+    if report.identical:
+        lines.append(style.good("schemas are identical"))
+    else:
+        lines.append(style.dim(f"exit code {report.exit_code} — {exit_label(report.exit_code)}"))
+    return "\n".join(lines).rstrip()
+
+
