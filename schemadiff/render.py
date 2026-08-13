@@ -200,3 +200,28 @@ def change_rows(diff: SchemaDiff, *, width: int = 100, style: Style | None = Non
     return headers, rows
 
 
+def render_diff(
+    diff: SchemaDiff,
+    *,
+    width: int = 100,
+    style: Style | None = None,
+    title: str | None = None,
+) -> str:
+    """Render one table comparison."""
+    style = style or Style(False)
+    header = title or f"{diff.left.name} → {diff.right.name}"
+    lines = [
+        f"{style.bold('schemadiff')} {truncate(header, max(10, width - 12))}",
+        style.dim(
+            truncate(f"{len(diff.left)} → {len(diff.right)} columns · {diff.summary()}", width)
+        ),
+        "",
+    ]
+    if diff.identical:
+        lines.append(style.good("identical: no column was added, removed, retyped or renamed"))
+        return "\n".join(lines)
+    headers, rows = change_rows(diff, width=width, style=style)
+    lines.append(table(headers, rows, width=width, style=style))
+    return "\n".join(lines)
+
+
