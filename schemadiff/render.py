@@ -272,3 +272,15 @@ def render_json(report: DiffReport) -> str:
     return json.dumps(report.to_dict(), indent=2, sort_keys=False)
 
 
+def markdown_rows(diff: SchemaDiff) -> list[str]:
+    """Markdown table rows for a diff, without colour."""
+    lines = ["| Change | Column | Before | After | Note |", "| --- | --- | --- | --- | --- |"]
+    for change in diff.changes:
+        before = _shape(change.old)
+        after = _shape(change.new)
+        note = change.note or change.description
+        label = f"{change.kind.symbol} {change.kind.value}"
+        lines.append(f"| {label} | `{change.name}` | `{before}` | `{after}` | {note} |")
+    return lines
+
+
