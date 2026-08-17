@@ -327,3 +327,36 @@ def render_markdown(report: DiffReport) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def render_inferred(source_table: Table, *, width: int = 100, style: Style | None = None) -> str:
+    """Render one inferred table for the ``infer`` subcommand."""
+    style = style or Style(False)
+    source = source_table.source or "in-memory"
+    rows_sampled = source_table.row_count if source_table.row_count is not None else "?"
+    lines = [
+        f"{style.bold('schemadiff')} {truncate(source_table.name, max(10, width - 20))}",
+        style.dim(f"source: {source}"),
+        style.dim(
+            f"{len(source_table)} columns · "
+            + ("declared schema" if source_table.row_count is None else f"{rows_sampled} rows sampled")
+        ),
+        "",
+    ]
+    headers = ["Column", "Type", "Nullable"]
+    if width >= 70:
+        headers.append("Notes")
+    rows: list[list[str]] = []
+    for column in source_table.columns:
+        row = [column.name, column.type, "yes" if column.nullable else "no"]
+        if width >= 70:
+            notes = []
+            sql_type = column.metadata.get("sql_type")
+            if sql_type:
+                notes.append(f"declared {sql_type}")
+            if column.nullable:
+                notes.append("has empty values")
+            row.append("; ".join(notes) or "—")
+        rows.append(row)
+    lines.append(table(headers, rows, width=width, style=style))
+    return "\n".join(lines)
+
+
