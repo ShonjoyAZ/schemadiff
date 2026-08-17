@@ -284,3 +284,46 @@ def markdown_rows(diff: SchemaDiff) -> list[str]:
     return lines
 
 
+def render_markdown(report: DiffReport) -> str:
+    """The comparison as a Markdown report."""
+    lines = [
+        "# Schema diff",
+        "",
+        f"**From:** `{report.left_source or 'left'}`  ",
+        f"**To:** `{report.right_source or 'right'}`",
+        "",
+        f"**Summary:** {report.summary()}",
+        "",
+    ]
+    for entry in report.tables:
+        if entry.status is TableStatus.ADDED:
+            lines += [f"## `{entry.name}` — table added", ""]
+            if entry.table is not None:
+                lines += ["| Column | Type | Nullable |", "| --- | --- | --- |"]
+                lines += [
+                    f"| `{column.name}` | {column.type} | {'yes' if column.nullable else 'no'} |"
+                    for column in entry.table.columns
+                ]
+                lines.append("")
+            continue
+        if entry.status is TableStatus.REMOVED:
+            lines += [f"## `{entry.name}` — table removed", ""]
+            if entry.table is not None:
+                lines += ["| Column | Type | Nullable |", "| --- | --- | --- |"]
+                lines += [
+                    f"| `{column.name}` | {column.type} | {'yes' if column.nullable else 'no'} |"
+                    for column in entry.table.columns
+                ]
+                lines.append("")
+            continue
+        lines += [f"## `{entry.name}`", ""]
+        if entry.diff is None:  # pragma: no cover - compared entries always carry a diff
+            continue
+        if entry.diff.identical:
+            lines += ["No differences.", ""]
+            continue
+        lines += markdown_rows(entry.diff)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
