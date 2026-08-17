@@ -360,3 +360,13 @@ def render_inferred(source_table: Table, *, width: int = 100, style: Style | Non
     return "\n".join(lines)
 
 
+def render_headers(mapping: HeaderMapping, *, width: int = 100, style: Style | None = None) -> str:
+    """Render the CSV header mapping as a table."""
+    style = style or Style(False)
+    if mapping.empty:
+        return style.good("header is unchanged")
+    rows = mapping.rows()
+    rendered = [[action, before, after] for action, before, after in rows]
+    return table(["Action", "Before", "After"], rendered, width=width, style=style)
+
+
