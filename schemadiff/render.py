@@ -370,3 +370,14 @@ def render_headers(mapping: HeaderMapping, *, width: int = 100, style: Style | N
     return table(["Action", "Before", "After"], rendered, width=width, style=style)
 
 
+def render_type_lattice(rows: Sequence[tuple[str, str, str]], *, width: int = 100, style: Style | None = None) -> str:
+    """Render the type-lattice documentation table."""
+    style = style or Style(False)
+    return table(
+        ["Type", "Accepted values", "Widens to"],
+        [list(row) for row in rows],
+        width=width,
+        style=style,
+    )
+
+
