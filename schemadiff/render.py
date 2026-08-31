@@ -381,3 +381,10 @@ def render_type_lattice(rows: Sequence[tuple[str, str, str]], *, width: int = 10
     )
 
 
+def exit_label(code: int) -> str:
+    """Explain an exit code."""
+    return {
+        EXIT_IDENTICAL: "identical",
+        EXIT_DIFFERENCES: "differences found",
+        EXIT_ERROR: "error",
+    }.get(code, "unknown")
