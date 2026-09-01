@@ -36,3 +36,7 @@ from schemadiff.render import (
 from .support import load
 
 
+def report():
+    return diff_schemas(load("orders_before.csv"), load("orders_after.csv"))
+
+
