@@ -68,3 +68,18 @@ class TextHelperTests(unittest.TestCase):
         self.assertEqual(resolve_width(None, default=90), 90)
 
 
+class StyleTests(unittest.TestCase):
+    def test_disabled_is_plain(self) -> None:
+        style = Style(False)
+        for method in (style.bold, style.dim, style.good, style.bad, style.warn):
+            self.assertEqual(method("x"), "x")
+        self.assertEqual(style.kind("added", "x"), "x")
+
+    def test_enabled_wraps_but_strips_clean(self) -> None:
+        style = Style(True)
+        painted = style.kind(ChangeKind.RENAMED, "→ renamed")
+        self.assertTrue(painted.startswith("\x1b["))
+        self.assertEqual(strip_ansi(painted), "→ renamed")
+        self.assertEqual(strip_ansi(style.kind("removed")), "removed")
+
+
