@@ -40,3 +40,7 @@ def report():
     return diff_schemas(load("orders_before.csv"), load("orders_after.csv"))
 
 
+def customers_report():
+    return diff_schemas(load("customers_before.csv"), load("customers_after.csv"))
+
+
