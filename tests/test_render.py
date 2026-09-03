@@ -44,3 +44,27 @@ def customers_report():
     return diff_schemas(load("customers_before.csv"), load("customers_after.csv"))
 
 
+class TextHelperTests(unittest.TestCase):
+    def test_strip_and_width(self) -> None:
+        painted = "\x1b[31mERROR\x1b[0m"
+        self.assertEqual(strip_ansi(painted), "ERROR")
+        self.assertEqual(visible_width(painted), 5)
+
+    def test_truncate(self) -> None:
+        self.assertEqual(truncate("abcdef", 4), "abc…")
+        self.assertEqual(truncate("abc", 10), "abc")
+        self.assertEqual(truncate("abc", 0), "")
+        self.assertEqual(truncate("abc", 1), "…")
+        self.assertEqual(truncate("\x1b[32mabcdef\x1b[0m", 4), "abc…")
+
+    def test_pad(self) -> None:
+        self.assertEqual(pad("ab", 4), "ab  ")
+        self.assertEqual(pad("ab", 4, right=True), "  ab")
+
+    def test_resolve_width(self) -> None:
+        self.assertEqual(resolve_width(80), 80)
+        self.assertEqual(resolve_width(1), 32)
+        self.assertEqual(resolve_width(10_000), 200)
+        self.assertEqual(resolve_width(None, default=90), 90)
+
+
