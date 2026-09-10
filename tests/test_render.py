@@ -83,3 +83,30 @@ class StyleTests(unittest.TestCase):
         self.assertEqual(strip_ansi(style.kind("removed")), "removed")
 
 
+class TableTests(unittest.TestCase):
+    def test_alignment_and_width(self) -> None:
+        rendered = table(["Name", "Count"], [["alpha", "1"], ["b", "22"]], width=40)
+        lines = rendered.splitlines()
+        self.assertEqual(lines[0], "Name   Count")
+        self.assertTrue(lines[1].startswith("─────"))
+        self.assertEqual(lines[2], "alpha  1")
+        self.assertLessEqual(max(len(line) for line in lines), 40)
+
+    def test_right_alignment(self) -> None:
+        rendered = table(["n", "label"], [["7", "x"], ["12", "y"]], width=30, align_right={0})
+        lines = rendered.splitlines()
+        self.assertEqual(lines[0], " n  label")
+        self.assertEqual(lines[2], " 7  x")
+        self.assertEqual(lines[3], "12  y")
+
+    def test_narrow_width_truncates(self) -> None:
+        rendered = table(["A", "B"], [["x" * 40, "y" * 40]], width=30)
+        for line in rendered.splitlines():
+            self.assertLessEqual(len(line), 30)
+
+    def test_heading(self) -> None:
+        rendered = heading("table t", width=20, style=Style(False))
+        self.assertIn("table t", rendered)
+        self.assertEqual(len(rendered), 20)
+
+
