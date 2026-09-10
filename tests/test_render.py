@@ -136,3 +136,90 @@ class DiffRowsTests(unittest.TestCase):
         self.assertEqual(rows, [])
 
 
+class DiffRenderTests(unittest.TestCase):
+    def test_render_diff(self) -> None:
+        diff = report().tables[0].diff
+        rendered = render_diff(diff, width=100)
+        self.assertIn("orders_before → orders_after", rendered)
+        self.assertIn("renamed", rendered)
+        self.assertIn("cust_id", rendered)
+        self.assertNotIn("\x1b[", rendered)
+
+    def test_identits_message(self) -> None:
+        left = Schema.from_table(Table("t", (Column("id", "int"),)))
+        diff = diff_schemas(left, left).tables[0].diff
+        self.assertIn("identical", render_diff(diff))
+
+    def test_report_with_added_and_removed_tables(self) -> None:
+        left = Schema((Table("kept", (Column("id", "int"),)), Table("gone", (Column("id", "int"),))))
+        right = Schema((Table("kept", (Column("id", "float"),)), Table("fresh", (Column("id", "int"),))))
+        rendered = render_report(diff_schemas(left, right), width=100)
+        self.assertIn("table fresh added", rendered)
+        self.assertIn("table gone removed", rendered)
+        self.assertIn("table kept", rendered)
+        self.assertIn("exit code 1", rendered)
+
+    def test_report_identical_footer(self) -> None:
+        table_one = Table("t", (Column("id", "int"),))
+        rendered = render_report(diff_schemas(Schema.from_table(table_one), Schema.from_table(table_one)))
+        self.assertIn("schemas are identical", rendered)
+        self.assertNotIn("exit code", rendered)
+
+    def test_json(self) -> None:
+        payload = json.loads(render_json(report()))
+        self.assertEqual(payload["exit_code"], 1)
+        self.assertEqual(payload["counts"]["renamed"], 1)
+
+    def test_markdown(self) -> None:
+        text = render_markdown(report())
+        self.assertTrue(text.startswith("# Schema diff"))
+        self.assertIn("## `orders_after`", text)
+        self.assertIn("| → renamed | `cust_id` |", text)
+        self.assertIn("**Summary:**", text)
+        self.assertIn("**From:**", text)
+
+    def test_markdown_rows_plain_text(self) -> None:
+        rows = markdown_rows(report().tables[0].diff)
+        self.assertEqual(rows[0], "| Change | Column | Before | After | Note |")
+        self.assertTrue(any(row.startswith("| + added |") for row in rows))
+
+    def test_markdown_for_table_changes(self) -> None:
+        kept = Table("kept", (Column("id", "int"),))
+        left = Schema((Table("gone", (Column("id", "int"),)), kept))
+        right = Schema((Table("fresh", (Column("id", "int"),)), kept))
+        text = render_markdown(diff_schemas(left, right))
+        self.assertIn("## `fresh` — table added", text)
+        self.assertIn("## `gone` — table removed", text)
+
+    def test_infer_rendering(self) -> None:
+        schema = load("warehouse_before.sql")
+        rendered = render_inferred(schema.table("orders"), width=100)
+        self.assertIn("declared NUMERIC(10, 2)", rendered)
+        self.assertIn("declared schema", rendered)
+
+    def test_infer_rendering_for_csv(self) -> None:
+        rendered = render_inferred(load("customers_after.csv").single(), width=60)
+        self.assertIn("rows sampled", rendered)
+        self.assertIn("loyalty_tier", rendered)
+
+    def test_headers_rendering(self) -> None:
+        mapping = HeaderMapping(renames={"email": "email_address"}, added=("tier",), removed=("fax",))
+        rendered = render_headers(mapping, width=80)
+        self.assertIn("rename", rendered)
+        self.assertIn("email_address", rendered)
+        self.assertIn("header is unchanged", render_headers(HeaderMapping()))
+
+    def test_type_lattice(self) -> None:
+        from schemadiff.infer import type_table
+
+        rendered = render_type_lattice(type_table(), width=90)
+        self.assertIn("datetime", rendered)
+        self.assertIn("Widens to", rendered)
+
+    def test_exit_labels(self) -> None:
+        self.assertEqual(exit_label(EXIT_IDENTICAL), "identical")
+        self.assertEqual(exit_label(EXIT_DIFFERENCES), "differences found")
+        self.assertEqual(exit_label(EXIT_ERROR), "error")
+        self.assertEqual(exit_label(99), "unknown")
+
+
