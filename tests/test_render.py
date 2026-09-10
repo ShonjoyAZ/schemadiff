@@ -110,3 +110,29 @@ class TableTests(unittest.TestCase):
         self.assertEqual(len(rendered), 20)
 
 
+class DiffRowsTests(unittest.TestCase):
+    def test_tiers(self) -> None:
+        diff = customers_report().tables[0].diff
+        wide_headers, wide_rows = change_rows(diff, width=100)
+        self.assertIn("Note", wide_headers)
+        self.assertEqual(len(wide_rows), 5)
+
+        medium_headers, _ = change_rows(diff, width=80)
+        self.assertNotIn("Note", medium_headers)
+        self.assertIn("Before", medium_headers)
+
+        narrow_headers, narrow_rows = change_rows(diff, width=40)
+        self.assertEqual(narrow_headers, ["Change", "Column", "Detail"])
+        self.assertIn("→", narrow_rows[0][2])
+
+    def test_summary_line(self) -> None:
+        self.assertEqual(summary_line(customers_report().tables[0].diff), "1 added, 1 removed, 2 retyped, 1 renamed")
+
+    def test_identical_diff_rows(self) -> None:
+        left = Schema.from_table(Table("t", (Column("id", "int"),)))
+        report_identical = diff_schemas(left, left)
+        headers, rows = change_rows(report_identical.tables[0].diff)
+        self.assertTrue(headers)
+        self.assertEqual(rows, [])
+
+
