@@ -34,3 +34,15 @@ W_PREFIX = 0.10
 ABBREVIATION_SCORE = 0.7
 
 
+def tokens(name: str) -> tuple[str, ...]:
+    """Split a column name into lowercase words.
+
+    >>> tokens("customer_id")
+    ('customer', 'id')
+    >>> tokens("HTTPStatusCode")
+    ('http', 'status', 'code')
+    """
+    spaced = _CAMEL_RE.sub(" ", _ACRONYM_RE.sub(" ", name.strip()))
+    return tuple(part.lower() for part in _SPLIT_RE.split(spaced) if part)
+
+
