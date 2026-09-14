@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.7.0] - 2026-09-14
+
+- test: cover TextHelperTests
+- test: cover StyleTests
+- test: cover TableTests
+- test: cover DiffRowsTests
+- test: cover DiffRenderTests
+- test: extend render suite
+- feat(similarity): add similarity.py
+- feat(similarity): add tokens
+
 ## [0.6.0] - 2026-08-10
 
 - feat(render): add truncate
