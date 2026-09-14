@@ -223,3 +223,5 @@ class DiffRenderTests(unittest.TestCase):
         self.assertEqual(exit_label(99), "unknown")
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
