@@ -79,3 +79,13 @@ def levenshtein(left: str, right: str, *, max_cost: int | None = None) -> int:
     return previous[-1]
 
 
+def jaccard(left: Sequence[str], right: Sequence[str]) -> float:
+    """Jaccard similarity of two token sequences (``1.0`` when both empty)."""
+    first, second = set(left), set(right)
+    if not first and not second:
+        return 1.0
+    if not first or not second:
+        return 0.0
+    return len(first & second) / len(first | second)
+
+
