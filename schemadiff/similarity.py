@@ -46,3 +46,36 @@ def tokens(name: str) -> tuple[str, ...]:
     return tuple(part.lower() for part in _SPLIT_RE.split(spaced) if part)
 
 
+def levenshtein(left: str, right: str, *, max_cost: int | None = None) -> int:
+    """Edit distance, optionally stopping once ``max_cost`` is exceeded.
+
+    >>> levenshtein("kitten", "sitting")
+    3
+    """
+    if left == right:
+        return 0
+    if not left:
+        return len(right)
+    if not right:
+        return len(left)
+    if max_cost is not None and abs(len(left) - len(right)) > max_cost:
+        return max_cost + 1
+    previous = list(range(len(right) + 1))
+    for row, left_char in enumerate(left, start=1):
+        current = [row]
+        best = row
+        for column, right_char in enumerate(right, start=1):
+            cost = 0 if left_char == right_char else 1
+            value = min(
+                previous[column] + 1,
+                current[column - 1] + 1,
+                previous[column - 1] + cost,
+            )
+            current.append(value)
+            best = min(best, value)
+        if max_cost is not None and best > max_cost:
+            return max_cost + 1
+        previous = current
+    return previous[-1]
+
+
