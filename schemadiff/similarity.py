@@ -89,3 +89,13 @@ def jaccard(left: Sequence[str], right: Sequence[str]) -> float:
     return len(first & second) / len(first | second)
 
 
+def common_prefix_ratio(left: str, right: str) -> float:
+    """Length of the shared prefix over the longer string."""
+    limit = min(len(left), len(right))
+    length = 0
+    while length < limit and left[length] == right[length]:
+        length += 1
+    longest = max(len(left), len(right), 1)
+    return length / longest
+
+
