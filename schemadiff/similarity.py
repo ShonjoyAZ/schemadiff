@@ -151,3 +151,30 @@ def contains_tokens(left: Sequence[str], right: Sequence[str]) -> bool:
     return covers(first, second) or covers(second, first)
 
 
+@lru_cache(maxsize=4096)
+def name_similarity(left: str, right: str) -> float:
+    """Similarity of two column names in ``0.0``…``1.0``.
+
+    >>> round(name_similarity("cust_id", "customer_id"), 3)
+    0.727
+    >>> name_similarity("fax", "loyalty_tier")
+    0.0
+    """
+    first = left.strip().lower()
+    second = right.strip().lower()
+    if not first or not second:
+        return 0.0
+    if first == second:
+        return 1.0
+    first_tokens, second_tokens = tokens(left), tokens(right)
+    edit = levenshtein(first, second)
+    character = 1.0 - edit / max(len(first), len(second))
+    overlap = token_overlap(first_tokens, second_tokens)
+    containment = 1.0 if contains_tokens(first_tokens, second_tokens) else 0.0
+    prefix = common_prefix_ratio(first, second)
+    score = (
+        W_NAME * character + W_TOKENS * overlap + W_CONTAINS * containment + W_PREFIX * prefix
+    )
+    return min(1.0, max(0.0, score))
+
+
