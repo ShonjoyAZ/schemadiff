@@ -99,3 +99,19 @@ def common_prefix_ratio(left: str, right: str) -> float:
     return length / longest
 
 
+def token_match(left: str, right: str) -> float:
+    """How well two words match: exact, abbreviation prefix, or nothing.
+
+    >>> token_match("cust", "customer")
+    0.7
+    >>> token_match("fax", "status")
+    0.0
+    """
+    if left == right:
+        return 1.0
+    short, long = (left, right) if len(left) <= len(right) else (right, left)
+    if len(short) >= 3 and long.startswith(short):
+        return ABBREVIATION_SCORE
+    return 0.0
+
+
