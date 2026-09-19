@@ -178,3 +178,12 @@ def name_similarity(left: str, right: str) -> float:
     return min(1.0, max(0.0, score))
 
 
+def best_match(name: str, candidates: Iterable[str]) -> tuple[str, float] | None:
+    """Highest scoring candidate for ``name``, ties broken alphabetically."""
+    scored = [(candidate, name_similarity(name, candidate)) for candidate in candidates]
+    if not scored:
+        return None
+    scored.sort(key=lambda item: (-item[1], item[0]))
+    return scored[0]
+
+
