@@ -115,3 +115,27 @@ def token_match(left: str, right: str) -> float:
     return 0.0
 
 
+def token_overlap(left: Sequence[str], right: Sequence[str]) -> float:
+    """Fuzzy overlap of two word sequences, in ``0.0``…``1.0``."""
+    first, second = list(left), list(right)
+    if not first and not second:
+        return 1.0
+    if not first or not second:
+        return 0.0
+    used: set[int] = set()
+    total = 0.0
+    for token in first:
+        best = 0.0
+        best_index: int | None = None
+        for index, other in enumerate(second):
+            if index in used:
+                continue
+            score = token_match(token, other)
+            if score > best:
+                best, best_index = score, index
+        if best_index is not None and best > 0.0:
+            used.add(best_index)
+            total += best
+    return total / max(len(first), len(second))
+
+
