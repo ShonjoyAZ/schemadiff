@@ -139,3 +139,15 @@ def token_overlap(left: Sequence[str], right: Sequence[str]) -> float:
     return total / max(len(first), len(second))
 
 
+def contains_tokens(left: Sequence[str], right: Sequence[str]) -> bool:
+    """True when every word of one name matches a word of the other."""
+    first, second = list(left), list(right)
+    if not first or not second:
+        return False
+
+    def covers(small: Sequence[str], big: Sequence[str]) -> bool:
+        return all(any(token_match(token, other) >= ABBREVIATION_SCORE for other in big) for token in small)
+
+    return covers(first, second) or covers(second, first)
+
+
