@@ -187,3 +187,8 @@ def best_match(name: str, candidates: Iterable[str]) -> tuple[str, float] | None
     return scored[0]
 
 
+def ranked_matches(name: str, candidates: Iterable[str]) -> list[tuple[str, float]]:
+    """All candidates with their score, best first."""
+    scored = [(candidate, name_similarity(name, candidate)) for candidate in candidates]
+    scored.sort(key=lambda item: (-item[1], item[0]))
+    return scored
