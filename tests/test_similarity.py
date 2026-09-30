@@ -16,3 +16,17 @@ from schemadiff.similarity import (
 )
 
 
+class TokenTests(unittest.TestCase):
+    def test_snake_kebab_and_dots(self) -> None:
+        self.assertEqual(tokens("customer_id"), ("customer", "id"))
+        self.assertEqual(tokens("customer-id"), ("customer", "id"))
+        self.assertEqual(tokens("order.item.total"), ("order", "item", "total"))
+
+    def test_camel_and_acronyms(self) -> None:
+        self.assertEqual(tokens("customerId"), ("customer", "id"))
+        self.assertEqual(tokens("HTTPStatusCode"), ("http", "status", "code"))
+
+    def test_empty(self) -> None:
+        self.assertEqual(tokens("   "), ())
+
+
