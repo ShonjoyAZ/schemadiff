@@ -30,3 +30,16 @@ class TokenTests(unittest.TestCase):
         self.assertEqual(tokens("   "), ())
 
 
+class LevenshteinTests(unittest.TestCase):
+    def test_distances(self) -> None:
+        self.assertEqual(levenshtein("kitten", "sitting"), 3)
+        self.assertEqual(levenshtein("same", "same"), 0)
+        self.assertEqual(levenshtein("", "abc"), 3)
+        self.assertEqual(levenshtein("abc", ""), 3)
+        self.assertEqual(levenshtein("a", "b"), 1)
+
+    def test_max_cost_stops_early(self) -> None:
+        self.assertGreater(levenshtein("abcdef", "uvwxyz", max_cost=2), 2)
+        self.assertEqual(levenshtein("abc", "abd", max_cost=1), 1)
+
+
