@@ -99,3 +99,5 @@ class NameSimilarityTests(unittest.TestCase):
         self.assertIsNone(best_match("x", []))
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
