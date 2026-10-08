@@ -60,3 +60,42 @@ class OverlapTests(unittest.TestCase):
         self.assertFalse(contains_tokens([], ["x"]))
 
 
+class NameSimilarityTests(unittest.TestCase):
+    def test_identical_names(self) -> None:
+        self.assertEqual(name_similarity("email", "email"), 1.0)
+        self.assertEqual(name_similarity("Email", "email"), 1.0)
+
+    def test_related_names_score_higher_than_unrelated(self) -> None:
+        related = name_similarity("cust_id", "customer_id")
+        unrelated = name_similarity("fax", "loyalty_tier")
+        self.assertGreater(related, unrelated)
+        self.assertGreater(related, 0.4)
+        self.assertLess(unrelated, 0.2)
+
+    def test_case_and_separator_insensitive(self) -> None:
+        self.assertGreater(name_similarity("customer_id", "customerId"), 0.6)
+        self.assertGreater(name_similarity("customer-id", "customer_id"), 0.6)
+
+    def test_bounded_and_symmetric(self) -> None:
+        pairs = [("a", "b"), ("user", "user_id"), ("total", "amount"), ("x_1", "x_2")]
+        for left, right in pairs:
+            with self.subTest(pair=(left, right)):
+                score = name_similarity(left, right)
+                self.assertGreaterEqual(score, 0.0)
+                self.assertLessEqual(score, 1.0)
+                self.assertAlmostEqual(score, name_similarity(right, left))
+
+    def test_empty_names(self) -> None:
+        self.assertEqual(name_similarity("", "id"), 0.0)
+        self.assertEqual(name_similarity("id", ""), 0.0)
+
+    def test_best_match_and_ranking(self) -> None:
+        candidates = ["id", "user_id", "email", "user"]
+        best = best_match("user", candidates)
+        self.assertEqual(best[0], "user")
+        ranked = ranked_matches("user", candidates)
+        self.assertEqual(ranked[0][0], "user")
+        self.assertEqual([score for _, score in ranked], sorted((score for _, score in ranked), reverse=True))
+        self.assertIsNone(best_match("x", []))
+
+
