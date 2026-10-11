@@ -103,3 +103,21 @@ def load_schema(
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
+def normalize_headers(headers: Sequence[str]) -> list[str]:
+    """Strip, fill and de-duplicate header names.
+
+    >>> normalize_headers([" id ", "", "id"])
+    ['id', 'column_2', 'id_2']
+    """
+    names: list[str] = []
+    seen: dict[str, int] = {}
+    for index, header in enumerate(headers, start=1):
+        name = header.strip().lstrip("\ufeff") or f"column_{index}"
+        if name in seen:
+            seen[name] += 1
+            name = f"{name}_{seen[name]}"
+        seen.setdefault(name, 1)
+        names.append(name)
+    return names
+
+
