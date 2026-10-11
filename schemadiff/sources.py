@@ -74,3 +74,32 @@ def detect_kind(path: str | Path) -> str:
     raise SourceError(f"cannot detect a schema format for {path!s}: expected one of {supported}")
 
 
+def load_schema(
+    path: str | Path,
+    *,
+    sample: int | None = None,
+    table_name: str | None = None,
+    delimiter: str | None = None,
+    encoding: str = "utf-8",
+) -> Schema:
+    """Load any supported file as a :class:`Schema`."""
+    target = Path(path)
+    kind = detect_kind(target)
+    if kind == "csv":
+        table = from_csv(
+            target,
+            sample=sample,
+            table_name=table_name,
+            delimiter=delimiter,
+            encoding=encoding,
+        )
+        return Schema.from_table(table)
+    if kind == "jsonl":
+        table = from_jsonl(target, sample=sample, table_name=table_name, encoding=encoding)
+        return Schema.from_table(table)
+    return from_sql_file(target, encoding=encoding)
+
+
+# --------------------------------------------------------------------------- #
+# helpers
+# --------------------------------------------------------------------------- #
