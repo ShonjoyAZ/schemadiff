@@ -57,3 +57,20 @@ _TYPE_STOP = re.compile(
 # --------------------------------------------------------------------------- #
 # dispatch
 # --------------------------------------------------------------------------- #
+def detect_kind(path: str | Path) -> str:
+    """Guess the loader for ``path`` from its extension.
+
+    Raises:
+        SourceError: when the extension is not supported.
+    """
+    suffix = Path(path).suffix.lower()
+    if suffix in CSV_DELIMITERS:
+        return "csv"
+    if suffix in JSON_EXTENSIONS:
+        return "jsonl"
+    if suffix in SQL_EXTENSIONS:
+        return "sql"
+    supported = ", ".join(sorted(CSV_DELIMITERS) + sorted(JSON_EXTENSIONS) + sorted(SQL_EXTENSIONS))
+    raise SourceError(f"cannot detect a schema format for {path!s}: expected one of {supported}")
+
+
