@@ -1,0 +1,59 @@
+"""Load schemas from CSV, JSONL, SQL DDL files and Python dictionaries.
+
+Every loader returns the same :class:`~schemadiff.model.Table` shape, so the
+diff engine never needs to know where a schema came from.  Loaders are
+tolerant: a ragged CSV row, a JSONL line that is not an object, or an
+``ALTER TABLE`` after the ``CREATE TABLE`` statements are all handled rather
+than rejected.  Anything that *cannot* be read at all raises
+:class:`~schemadiff.errors.SourceError` with the offending path.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from .errors import SourceError
+from .infer import STRING, infer_values, map_sql_type
+from .model import Column, Schema, Table
+
+CSV_DELIMITERS: dict[str, str] = {
+    ".csv": ",",
+    ".tsv": "\t",
+    ".tab": "\t",
+    ".psv": "|",
+}
+JSON_EXTENSIONS: frozenset[str] = frozenset({".jsonl", ".ndjson", ".json"})
+SQL_EXTENSIONS: frozenset[str] = frozenset({".sql", ".ddl"})
+
+DEFAULT_SAMPLE = 1000
+
+_IDENT = r'(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][\w$]*)'
+_CREATE_RE = re.compile(
+    rf"(?is)^\s*CREATE\s+(?:TEMPORARY\s+|TEMP\s+|UNLOGGED\s+)?TABLE\s+"
+    rf"(?:IF\s+NOT\s+EXISTS\s+)?({_IDENT}(?:\s*\.\s*{_IDENT})?)\s*\("
+)
+_ALTER_RE = re.compile(rf"(?is)^\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?({_IDENT}(?:\s*\.\s*{_IDENT})?)\s+(.*)$")
+_ADD_RE = re.compile(rf"(?is)^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?({_IDENT}.*)$")
+_DROP_RE = re.compile(rf"(?is)^DROP\s+(?:COLUMN\s+)?(?:IF\s+EXISTS\s+)?({_IDENT})\s*$")
+_RENAME_COLUMN_RE = re.compile(rf"(?is)^RENAME\s+COLUMN\s+({_IDENT})\s+TO\s+({_IDENT})\s*$")
+_RENAME_TABLE_RE = re.compile(rf"(?is)^RENAME\s+TO\s+({_IDENT})\s*$")
+_ALTER_TYPE_RE = re.compile(
+    rf"(?is)^(?:ALTER|MODIFY|CHANGE)\s+(?:COLUMN\s+)?({_IDENT})\s+(?:SET\s+DATA\s+TYPE\s+|TYPE\s+|)(.+)$"
+)
+_CONSTRAINT_START = re.compile(
+    r"(?is)^\s*(?:CONSTRAINT|PRIMARY\s+KEY|UNIQUE|FOREIGN\s+KEY|CHECK|INDEX|KEY|EXCLUDE|LIKE|PARTITION|FULLTEXT|SPATIAL)\b"
+)
+_TYPE_STOP = re.compile(
+    r"(?i)\b(?:NOT\s+NULL|NULL|DEFAULT|PRIMARY\s+KEY|UNIQUE|REFERENCES|CHECK|GENERATED|COLLATE|"
+    r"AUTO_INCREMENT|AUTOINCREMENT|COMMENT|CONSTRAINT)\b"
+)
+
+
+# --------------------------------------------------------------------------- #
+# dispatch
+# --------------------------------------------------------------------------- #
