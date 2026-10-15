@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.8.0] - 2026-10-15
+
+- test: cover NameSimilarityTests
+- test: extend similarity suite
+- feat(sources): add sources.py
+- feat(sources): add detect_kind
+- feat(sources): add load_schema
+- feat(sources): add normalize_headers
+- feat(sources): extend sources.py
+- feat(sources): extend sources.py
+
 ## [0.7.0] - 2026-09-14
 
 - test: cover TextHelperTests
