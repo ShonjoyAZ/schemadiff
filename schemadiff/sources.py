@@ -200,3 +200,37 @@ def _table_from_documents(
 # --------------------------------------------------------------------------- #
 # CSV
 # --------------------------------------------------------------------------- #
+def from_csv(
+    path: str | Path,
+    *,
+    delimiter: str | None = None,
+    sample: int | None = None,
+    table_name: str | None = None,
+    encoding: str = "utf-8",
+) -> Table:
+    """Infer a table from a delimited text file with a header row."""
+    target = Path(path)
+    separator = delimiter or CSV_DELIMITERS.get(target.suffix.lower())
+    if not separator:
+        raise SourceError(f"no delimiter known for {target} — pass delimiter=")
+    with _open_text(target, encoding) as handle:
+        reader = csv.reader(handle, delimiter=separator)
+        try:
+            header_row = next(reader)
+        except StopIteration as exc:
+            raise SourceError(f"{target} is empty: no header row") from exc
+        headers = normalize_headers(header_row)
+        table = _table_from_rows(
+            headers,
+            reader,
+            name=table_name or target.stem,
+            source=str(target),
+            metadata={"kind": "csv", "delimiter": separator, "encoding": encoding},
+            sample=sample,
+        )
+    return table
+
+
+# --------------------------------------------------------------------------- #
+# JSON lines
+# --------------------------------------------------------------------------- #
