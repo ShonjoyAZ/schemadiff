@@ -128,3 +128,40 @@ def _open_text(path: Path, encoding: str):
         raise SourceError(f"cannot read {path}: {exc.strerror or exc}") from exc
 
 
+def _table_from_rows(
+    headers: Sequence[str],
+    rows: Iterable[Sequence[str]],
+    *,
+    name: str,
+    source: str | None,
+    metadata: Mapping[str, Any],
+    sample: int | None,
+) -> Table:
+    """Infer a table from string rows, padding short rows with empty cells."""
+    columns: list[Column] = []
+    values: list[list[str]] = [[] for _ in headers]
+    ragged = 0
+    count = 0
+    for row in rows:
+        if sample is not None and count >= sample:
+            break
+        count += 1
+        if len(row) != len(headers):
+            ragged += 1
+        for index in range(len(headers)):
+            values[index].append(row[index].strip() if index < len(row) else "")
+    for index, header in enumerate(headers):
+        inferred, missing = infer_values(values[index])
+        columns.append(Column(name=header, type=inferred, nullable=missing > 0))
+    details = dict(metadata)
+    details.update({"ragged_rows": ragged, "sampled_rows": count})
+    return Table(
+        name=name,
+        columns=tuple(columns),
+        row_count=count,
+        sample_size=count,
+        source=source,
+        metadata=details,
+    )
+
+
