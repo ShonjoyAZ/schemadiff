@@ -121,3 +121,10 @@ def normalize_headers(headers: Sequence[str]) -> list[str]:
     return names
 
 
+def _open_text(path: Path, encoding: str):
+    try:
+        return path.open("r", encoding=encoding, errors="replace", newline="")
+    except OSError as exc:
+        raise SourceError(f"cannot read {path}: {exc.strerror or exc}") from exc
+
+
