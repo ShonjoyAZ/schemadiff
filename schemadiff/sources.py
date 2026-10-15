@@ -165,3 +165,38 @@ def _table_from_rows(
     )
 
 
+def _table_from_documents(
+    documents: Sequence[Mapping[str, Any]],
+    *,
+    name: str,
+    source: str | None,
+    metadata: Mapping[str, Any],
+    sample: int | None,
+) -> Table:
+    """Infer a table from a list of JSON-like documents."""
+    selected = documents if sample is None else documents[:sample]
+    keys: list[str] = []
+    for document in selected:
+        for key in document:
+            if key not in keys:
+                keys.append(key)
+    columns: list[Column] = []
+    for key in keys:
+        present = [document.get(key) for document in selected]
+        inferred, missing = infer_values(present)
+        columns.append(Column(name=key, type=inferred, nullable=missing > 0))
+    details = dict(metadata)
+    details["sampled_documents"] = len(selected)
+    return Table(
+        name=name,
+        columns=tuple(columns),
+        row_count=len(selected),
+        sample_size=len(selected),
+        source=source,
+        metadata=details,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# CSV
+# --------------------------------------------------------------------------- #
