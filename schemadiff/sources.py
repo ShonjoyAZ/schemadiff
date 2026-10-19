@@ -290,3 +290,46 @@ def from_jsonl(
 # --------------------------------------------------------------------------- #
 # Python dictionaries
 # --------------------------------------------------------------------------- #
+def from_python_dict(
+    data: Mapping[str, Any] | Sequence[Mapping[str, Any]],
+    *,
+    table_name: str = "mapping",
+    sample: int | None = None,
+) -> Table:
+    """Infer a table from row-oriented or column-oriented Python data.
+
+    >>> table = from_python_dict([{"id": 1}, {"id": 2}])
+    >>> table.types()
+    {'id': 'int'}
+    """
+    if isinstance(data, Mapping):
+        if data and all(isinstance(value, (list, tuple)) for value in data.values()):
+            length = max(len(value) for value in data.values())
+            documents: list[dict[str, Any]] = [
+                {key: (value[index] if index < len(value) else None) for key, value in data.items()}
+                for index in range(length)
+            ]
+        else:
+            documents = [dict(data)]
+    elif isinstance(data, (list, tuple)):
+        documents = []
+        for item in data:
+            if not isinstance(item, Mapping):
+                raise SourceError("row-oriented input must contain mappings")
+            documents.append(dict(item))
+        if not documents:
+            raise SourceError("no documents to infer from")
+    else:
+        raise SourceError(f"cannot infer a schema from {type(data).__name__}")
+    return _table_from_documents(
+        documents,
+        name=table_name,
+        source=None,
+        metadata={"kind": "python"},
+        sample=sample,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# SQL DDL
+# --------------------------------------------------------------------------- #
