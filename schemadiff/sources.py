@@ -266,3 +266,27 @@ def read_json_lines(
     return documents, skipped, lines
 
 
+def from_jsonl(
+    path: str | Path,
+    *,
+    sample: int | None = None,
+    table_name: str | None = None,
+    encoding: str = "utf-8",
+) -> Table:
+    """Infer a table from JSON Lines documents (one object per line)."""
+    target = Path(path)
+    documents, skipped, lines = read_json_lines(target, sample=sample, encoding=encoding)
+    if not documents:
+        raise SourceError(f"{target} contains no JSON objects")
+    return _table_from_documents(
+        documents,
+        name=table_name or target.stem,
+        source=str(target),
+        metadata={"kind": "jsonl", "skipped_lines": skipped, "total_lines": lines},
+        sample=None,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Python dictionaries
+# --------------------------------------------------------------------------- #
