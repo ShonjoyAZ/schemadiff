@@ -234,3 +234,35 @@ def from_csv(
 # --------------------------------------------------------------------------- #
 # JSON lines
 # --------------------------------------------------------------------------- #
+def read_json_lines(
+    path: str | Path,
+    *,
+    sample: int | None = None,
+    encoding: str = "utf-8",
+) -> tuple[list[dict[str, Any]], int, int]:
+    """Read JSONL documents, returning ``(documents, skipped, lines)``."""
+    target = Path(path)
+    documents: list[dict[str, Any]] = []
+    skipped = 0
+    lines = 0
+    with _open_text(target, encoding) as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            lines += 1
+            try:
+                payload = json.loads(line)
+            except (json.JSONDecodeError, ValueError):
+                skipped += 1
+                continue
+            if not isinstance(payload, dict):
+                skipped += 1
+                continue
+            if sample is not None and len(documents) >= sample:
+                continue
+            documents.append(payload)
+    if lines == 0:
+        raise SourceError(f"{target} contains no JSON documents")
+    return documents, skipped, lines
+
+
