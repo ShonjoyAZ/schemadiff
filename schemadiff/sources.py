@@ -333,3 +333,9 @@ def from_python_dict(
 # --------------------------------------------------------------------------- #
 # SQL DDL
 # --------------------------------------------------------------------------- #
+def strip_sql_comments(text: str) -> str:
+    """Remove ``--`` and ``/* */`` comments, preserving line structure."""
+    without_block = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"--[^\n]*", "", without_block)
+
+
