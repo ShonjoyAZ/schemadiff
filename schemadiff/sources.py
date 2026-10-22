@@ -375,3 +375,16 @@ def split_statements(text: str) -> list[str]:
     return split_top_level(strip_sql_comments(text), separator=";")
 
 
+def unquote_identifier(identifier: str) -> str:
+    """Strip quotes and whitespace from a SQL identifier.
+
+    >>> unquote_identifier('"public"."orders"')
+    'public.orders'
+    """
+    cleaned = identifier.strip()
+    for opener, closer in (('"', '"'), ("`", "`"), ("[", "]")):
+        if cleaned.startswith(opener) and cleaned.endswith(closer) and len(cleaned) >= 2:
+            cleaned = cleaned[1:-1]
+    return cleaned
+
+
