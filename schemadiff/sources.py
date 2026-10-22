@@ -370,3 +370,8 @@ def split_top_level(text: str, separator: str = ",") -> list[str]:
     return [part for part in parts if part]
 
 
+def split_statements(text: str) -> list[str]:
+    """Split SQL on semicolons that are not inside quotes or parentheses."""
+    return split_top_level(strip_sql_comments(text), separator=";")
+
+
