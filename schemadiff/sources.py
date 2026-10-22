@@ -388,3 +388,12 @@ def unquote_identifier(identifier: str) -> str:
     return cleaned
 
 
+def _table_name(identifier: str) -> tuple[str, str | None]:
+    """``public.orders`` → ``("orders", "public")``."""
+    cleaned = identifier.replace(" ", "")
+    if "." in cleaned:
+        parts = cleaned.split(".")
+        return unquote_identifier(parts[-1]), unquote_identifier(".".join(parts[:-1]))
+    return unquote_identifier(cleaned), None
+
+
