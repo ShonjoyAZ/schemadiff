@@ -397,3 +397,19 @@ def _table_name(identifier: str) -> tuple[str, str | None]:
     return unquote_identifier(cleaned), None
 
 
+def _stop_position(rest: str) -> int:
+    """Index where a column's type ends and its constraints begin."""
+    depth = 0
+    for match in re.finditer(r"[()]|[\w$]+", rest):
+        token = match.group()
+        if token == "(":
+            depth += 1
+            continue
+        if token == ")":
+            depth = max(0, depth - 1)
+            continue
+        if depth == 0 and _TYPE_STOP.match(rest, match.start()):
+            return match.start()
+    return len(rest)
+
+
