@@ -413,3 +413,25 @@ def _stop_position(rest: str) -> int:
     return len(rest)
 
 
+def parse_column_definition(definition: str) -> Column | None:
+    """Parse ``name TYPE [constraints]``; ``None`` for table constraints."""
+    text = definition.strip().rstrip(",")
+    if not text or _CONSTRAINT_START.match(text):
+        return None
+    match = re.match(rf"\s*({_IDENT})\s+(.+)$", text, re.S)
+    if not match:
+        raise SourceError(f"column definition without a type: {definition!r}")
+    name = unquote_identifier(match.group(1))
+    rest = match.group(2).strip()
+    cut = _stop_position(rest)
+    raw_type = rest[:cut].strip() or STRING
+    canonical = map_sql_type(raw_type)
+    not_null = bool(re.search(r"(?i)\bNOT\s+NULL\b|\bPRIMARY\s+KEY\b", rest))
+    return Column(
+        name=name,
+        type=canonical,
+        nullable=not not_null,
+        metadata={"sql_type": raw_type},
+    )
+
+
