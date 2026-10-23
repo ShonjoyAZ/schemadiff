@@ -456,3 +456,27 @@ def _matching_paren(text: str, start: int) -> int:
     raise SourceError("unbalanced parentheses in CREATE TABLE")
 
 
+def parse_create_table(statement: str) -> Table | None:
+    """Parse one ``CREATE TABLE`` statement; ``None`` when it is not one."""
+    match = _CREATE_RE.match(statement)
+    if not match:
+        return None
+    name, schema_name = _table_name(match.group(1))
+    open_index = statement.index("(", match.end() - 1)
+    close_index = _matching_paren(statement, open_index)
+    body = statement[open_index + 1 : close_index]
+    columns: list[Column] = []
+    for definition in split_top_level(body):
+        column = parse_column_definition(definition)
+        if column is not None:
+            columns.append(column)
+    if not columns:
+        raise SourceError(f"table {name!r} declares no columns")
+    return Table(
+        name=name,
+        columns=tuple(columns),
+        source=None,
+        metadata={"kind": "sql", "schema": schema_name},
+    )
+
+
