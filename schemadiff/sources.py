@@ -435,3 +435,24 @@ def parse_column_definition(definition: str) -> Column | None:
     )
 
 
+def _matching_paren(text: str, start: int) -> int:
+    """Index of the ``)`` matching the ``(`` at ``start``."""
+    depth = 0
+    quote: str | None = None
+    for index in range(start, len(text)):
+        char = text[index]
+        if quote:
+            if char == quote:
+                quote = None
+            continue
+        if char in "\"'`":
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return index
+    raise SourceError("unbalanced parentheses in CREATE TABLE")
+
+
