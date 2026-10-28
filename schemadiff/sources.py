@@ -480,3 +480,80 @@ def parse_create_table(statement: str) -> Table | None:
     )
 
 
+def apply_alter_table(tables: dict[str, Table], statement: str) -> str | None:
+    """Apply one ``ALTER TABLE`` to ``tables``; returns what happened, if anything."""
+    match = _ALTER_RE.match(statement)
+    if not match:
+        return None
+    name, _schema = _table_name(match.group(1))
+    action = match.group(2).strip()
+    table = tables.get(name)
+    if table is None:
+        return None
+
+    add = _ADD_RE.match(action)
+    if add:
+        column = parse_column_definition(add.group(1))
+        if column is None or column.name in table:
+            return None
+        tables[name] = table.with_columns(table.columns + (column,))
+        return "add"
+
+    drop = _DROP_RE.match(action)
+    if drop:
+        target = unquote_identifier(drop.group(1))
+        if target not in table:
+            return None
+        tables[name] = table.with_columns(
+            tuple(column for column in table.columns if column.name != target)
+        )
+        return "drop"
+
+    rename_column = _RENAME_COLUMN_RE.match(action)
+    if rename_column:
+        old = unquote_identifier(rename_column.group(1))
+        new = unquote_identifier(rename_column.group(2))
+        if old not in table:
+            return None
+        columns = []
+        for column in table.columns:
+            if column.name == old:
+                columns.append(Column(new, column.type, column.nullable, metadata=column.metadata))
+            else:
+                columns.append(column)
+        tables[name] = table.with_columns(tuple(columns))
+        return "rename_column"
+
+    rename_table = _RENAME_TABLE_RE.match(action)
+    if rename_table:
+        new_name = _table_name(rename_table.group(1))[0]
+        tables[new_name] = Table(
+            name=new_name,
+            columns=table.columns,
+            row_count=table.row_count,
+            sample_size=table.sample_size,
+            source=table.source,
+            metadata=table.metadata,
+        )
+        del tables[name]
+        return "rename_table"
+
+    if re.match(r"(?is)^ALTER\s+COLUMN\s+\S+\s+(?:SET|DROP)\b", action):
+        return None
+    retype = _ALTER_TYPE_RE.match(action)
+    if retype:
+        target = unquote_identifier(retype.group(1))
+        if target not in table:
+            return None
+        raw_type = retype.group(2).strip()
+        columns = []
+        for column in table.columns:
+            if column.name == target:
+                columns.append(Column(target, map_sql_type(raw_type), column.nullable))
+            else:
+                columns.append(column)
+        tables[name] = table.with_columns(tuple(columns))
+        return "retype"
+    return None
+
+
