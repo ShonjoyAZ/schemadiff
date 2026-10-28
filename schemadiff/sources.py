@@ -557,3 +557,36 @@ def apply_alter_table(tables: dict[str, Table], statement: str) -> str | None:
     return None
 
 
+def parse_sql(text: str, *, source: str | None = None, name: str | None = None) -> Schema:
+    """Parse DDL text into a :class:`Schema`.
+
+    Raises:
+        SourceError: when no ``CREATE TABLE`` statement is found.
+    """
+    tables: dict[str, Table] = {}
+    applied = 0
+    for statement in split_statements(text):
+        if not statement:
+            continue
+        if statement.lstrip().upper().startswith("CREATE"):
+            table = parse_create_table(statement)
+            if table is not None:
+                tables[table.name] = Table(
+                    name=table.name,
+                    columns=table.columns,
+                    source=source,
+                    metadata=table.metadata,
+                )
+            continue
+        if statement.lstrip().upper().startswith("ALTER"):
+            if apply_alter_table(tables, statement):
+                applied += 1
+    if not tables:
+        raise SourceError(f"no CREATE TABLE statement found in {source or 'SQL input'}")
+    return Schema(
+        tables=tuple(tables[table] for table in sorted(tables)),
+        source=source or name,
+        metadata={"kind": "sql", "alter_statements_applied": applied},
+    )
+
+
