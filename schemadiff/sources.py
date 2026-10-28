@@ -590,3 +590,11 @@ def parse_sql(text: str, *, source: str | None = None, name: str | None = None) 
     )
 
 
+def from_sql_file(path: str | Path, *, encoding: str = "utf-8") -> Schema:
+    """Load a ``.sql``/``.ddl`` file as a :class:`Schema`."""
+    target = Path(path)
+    with _open_text(target, encoding) as handle:
+        text = handle.read()
+    if not text.strip():
+        raise SourceError(f"{target} is empty")
+    return parse_sql(text, source=str(target), name=target.stem)
