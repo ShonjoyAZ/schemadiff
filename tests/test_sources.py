@@ -44,3 +44,25 @@ class TempDirTestCase(unittest.TestCase):
         return path
 
 
+class DetectKindTests(unittest.TestCase):
+    def test_extensions(self) -> None:
+        cases = {
+            "a.csv": "csv",
+            "a.TSV": "csv",
+            "a.tab": "csv",
+            "a.psv": "csv",
+            "a.jsonl": "jsonl",
+            "a.ndjson": "jsonl",
+            "a.json": "jsonl",
+            "a.sql": "sql",
+            "a.DDL": "sql",
+        }
+        for name, expected in cases.items():
+            with self.subTest(name=name):
+                self.assertEqual(detect_kind(name), expected)
+
+    def test_unknown_extension(self) -> None:
+        with self.assertRaises(SourceError):
+            detect_kind("a.xlsx")
+
+
