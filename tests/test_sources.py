@@ -74,3 +74,66 @@ class HeaderTests(unittest.TestCase):
         )
 
 
+class CsvTests(TempDirTestCase):
+    def test_fixture_schema(self) -> None:
+        table = from_csv(data_path("customers_before.csv"))
+        self.assertEqual(table.name, "customers_before")
+        self.assertEqual(
+            table.types(),
+            {
+                "id": "int",
+                "email": "string",
+                "full_name": "string",
+                "signup_date": "date",
+                "age": "int",
+                "is_active": "bool",
+                "fax": "string",
+            },
+        )
+        self.assertFalse(table.require("id").nullable)
+        self.assertTrue(table.require("fax").nullable)
+        self.assertEqual(table.row_count, 3)
+        self.assertEqual(table.metadata["kind"], "csv")
+
+    def test_sample_limit(self) -> None:
+        table = from_csv(data_path("customers_before.csv"), sample=1)
+        self.assertEqual(table.row_count, 1)
+
+    def test_table_name_override(self) -> None:
+        self.assertEqual(from_csv(data_path("orders_before.csv"), table_name="orders").name, "orders")
+
+    def test_custom_delimiter(self) -> None:
+        path = self.write("data.csv", "id;city\n1;Berlin\n2;Paris\n")
+        table = from_csv(path, delimiter=";")
+        self.assertEqual(table.names, ("id", "city"))
+        self.assertEqual(table.types(), {"id": "int", "city": "string"})
+
+    def test_ragged_rows_are_padded_and_counted(self) -> None:
+        path = self.write("ragged.csv", "a,b,c\n1,2,3\n4,5\n6,7,8,9\n")
+        table = from_csv(path)
+        self.assertEqual(table.row_count, 3)
+        self.assertEqual(table.metadata["ragged_rows"], 2)
+        self.assertEqual(table.types()["c"], "int")
+        self.assertTrue(table.require("c").nullable)
+
+    def test_empty_header_cells_and_duplicates(self) -> None:
+        path = self.write("dupes.csv", ",id,id\nx,1,2\n")
+        table = from_csv(path)
+        self.assertEqual(table.names, ("column_1", "id", "id_2"))
+
+    def test_empty_file_raises(self) -> None:
+        path = self.write("empty.csv", "")
+        with self.assertRaises(SourceError):
+            from_csv(path)
+
+    def test_missing_file_raises(self) -> None:
+        with self.assertRaises(SourceError):
+            from_csv(self.dir / "nope.csv")
+
+    def test_missing_delimiter(self) -> None:
+        path = self.write("data.txt", "id,name\n1,a\n")
+        with self.assertRaises(SourceError):
+            from_csv(path)
+        self.assertEqual(from_csv(path, delimiter=",").names, ("id", "name"))
+
+
