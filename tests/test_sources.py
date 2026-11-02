@@ -66,3 +66,11 @@ class DetectKindTests(unittest.TestCase):
             detect_kind("a.xlsx")
 
 
+class HeaderTests(unittest.TestCase):
+    def test_normalize(self) -> None:
+        self.assertEqual(
+            normalize_headers([" id ", "", "id", "\ufeffname"]),
+            ["id", "column_2", "id_2", "name"],
+        )
+
+
