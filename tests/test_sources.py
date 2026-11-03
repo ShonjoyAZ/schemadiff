@@ -137,3 +137,50 @@ class CsvTests(TempDirTestCase):
         self.assertEqual(from_csv(path, delimiter=",").names, ("id", "name"))
 
 
+class JsonlTests(TempDirTestCase):
+    def test_fixture_schema(self) -> None:
+        table = from_jsonl(data_path("events_before.jsonl"))
+        self.assertEqual(table.names, ("event_id", "type", "ts", "user", "score", "payload"))
+        self.assertEqual(
+            table.types(),
+            {
+                "event_id": "int",
+                "type": "string",
+                "ts": "datetime",
+                "user": "int",
+                "score": "float",
+                "payload": "json",
+            },
+        )
+        self.assertFalse(table.require("event_id").nullable)
+        self.assertEqual(table.row_count, 3)
+
+    def test_missing_keys_make_columns_nullable(self) -> None:
+        path = self.write(
+            "docs.jsonl",
+            '{"a": 1}\n{"a": 2, "b": "x"}\n',
+        )
+        table = from_jsonl(path)
+        self.assertEqual(table.names, ("a", "b"))
+        self.assertTrue(table.require("b").nullable)
+        self.assertFalse(table.require("a").nullable)
+
+    def test_skips_broken_and_non_object_lines(self) -> None:
+        path = self.write("mixed.jsonl", '{"a": 1}\nnot json\n[1, 2]\n\n{"a": 2}\n')
+        documents, skipped, lines = read_json_lines(path)
+        self.assertEqual(len(documents), 2)
+        self.assertEqual(skipped, 2)
+        self.assertEqual(lines, 4)
+        self.assertEqual(from_jsonl(path).metadata["skipped_lines"], 2)
+
+    def test_empty_file_raises(self) -> None:
+        path = self.write("empty.jsonl", "\n\n")
+        with self.assertRaises(SourceError):
+            from_jsonl(path)
+
+    def test_sample_applies_to_reading(self) -> None:
+        path = self.write("many.jsonl", "\n".join(json.dumps({"a": index}) for index in range(10)) + "\n")
+        documents, _, _ = read_json_lines(path, sample=3)
+        self.assertEqual(len(documents), 3)
+
+
