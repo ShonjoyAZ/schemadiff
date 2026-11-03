@@ -184,3 +184,33 @@ class JsonlTests(TempDirTestCase):
         self.assertEqual(len(documents), 3)
 
 
+class PythonDictTests(unittest.TestCase):
+    def test_row_oriented(self) -> None:
+        table = from_python_dict([{"id": 1, "tag": "a"}, {"id": 2, "tag": "b"}], table_name="rows")
+        self.assertEqual(table.name, "rows")
+        self.assertEqual(table.types(), {"id": "int", "tag": "string"})
+
+    def test_column_oriented(self) -> None:
+        table = from_python_dict({"id": [1, 2, 3], "score": [0.5, None, 0.75]})
+        self.assertEqual(table.types(), {"id": "int", "score": "float"})
+        self.assertTrue(table.require("score").nullable)
+        self.assertEqual(table.row_count, 3)
+
+    def test_uneven_columns_are_padded(self) -> None:
+        table = from_python_dict({"id": [1, 2], "note": ["only one"]})
+        self.assertEqual(table.row_count, 2)
+        self.assertTrue(table.require("note").nullable)
+
+    def test_single_mapping(self) -> None:
+        table = from_python_dict({"flag": True, "when": "2026-02-11"})
+        self.assertEqual(table.types(), {"flag": "bool", "when": "date"})
+
+    def test_invalid_input(self) -> None:
+        with self.assertRaises(SourceError):
+            from_python_dict([1, 2, 3])  # type: ignore[list-item]
+        with self.assertRaises(SourceError):
+            from_python_dict("nope")  # type: ignore[arg-type]
+        with self.assertRaises(SourceError):
+            from_python_dict([])
+
+
