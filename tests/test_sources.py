@@ -238,3 +238,102 @@ class SqlHelperTests(unittest.TestCase):
         self.assertEqual(unquote_identifier("orders"), "orders")
 
 
+class SqlParsingTests(unittest.TestCase):
+    def test_parse_column_definition(self) -> None:
+        cases = {
+            "id SERIAL PRIMARY KEY": ("id", "int", False),
+            "email VARCHAR(255) NOT NULL": ("email", "string", False),
+            "total NUMERIC(10, 2) DEFAULT 0": ("total", "float", True),
+            "created_at TIMESTAMP WITH TIME ZONE NULL": ("created_at", "datetime", True),
+            "meta JSONB": ("meta", "json", True),
+            '"weird name" TEXT': ("weird name", "string", True),
+            "score DOUBLE PRECISION": ("score", "float", True),
+        }
+        for definition, expected in cases.items():
+            with self.subTest(definition=definition):
+                column = parse_column_definition(definition)
+                self.assertIsNotNone(column)
+                self.assertEqual((column.name, column.type, column.nullable), expected)
+
+    def test_table_constraints_are_skipped(self) -> None:
+        for definition in (
+            "PRIMARY KEY (id)",
+            "UNIQUE (email)",
+            "CONSTRAINT fk FOREIGN KEY (a) REFERENCES b(id)",
+            "CHECK (total > 0)",
+            "KEY idx (email)",
+        ):
+            with self.subTest(definition=definition):
+                self.assertIsNone(parse_column_definition(definition))
+
+    def test_definition_without_type(self) -> None:
+        with self.assertRaises(SourceError):
+            parse_column_definition("just_a_name")
+
+    def test_parse_create_table(self) -> None:
+        table = parse_create_table(
+            "CREATE TABLE IF NOT EXISTS public.orders (id BIGINT PRIMARY KEY, note TEXT)"
+        )
+        self.assertIsNotNone(table)
+        self.assertEqual(table.name, "orders")
+        self.assertEqual(table.metadata["schema"], "public")
+        self.assertEqual(table.names, ("id", "note"))
+
+    def test_non_create_statement(self) -> None:
+        self.assertIsNone(parse_create_table("DROP TABLE orders"))
+
+    def test_table_without_columns(self) -> None:
+        with self.assertRaises(SourceError):
+            parse_create_table("CREATE TABLE empty ()")
+
+    def test_unbalanced_parentheses(self) -> None:
+        with self.assertRaises(SourceError):
+            parse_create_table("CREATE TABLE broken (id INT")
+
+    def test_parse_sql_applies_alters(self) -> None:
+        schema = parse_sql(
+            """
+            CREATE TABLE t (id INT NOT NULL, note TEXT);
+            ALTER TABLE t ADD COLUMN amount NUMERIC(8,2);
+            ALTER TABLE t RENAME COLUMN note TO comment;
+            ALTER TABLE t ALTER COLUMN id TYPE BIGINT;
+            ALTER TABLE t DROP COLUMN amount;
+            ALTER TABLE missing ADD COLUMN x INT;
+            """
+        )
+        table = schema.single()
+        self.assertEqual(table.names, ("id", "comment"))
+        self.assertEqual(table.require("id").type, "int")
+        self.assertEqual(schema.metadata["alter_statements_applied"], 4)
+
+    def test_parse_sql_without_create(self) -> None:
+        with self.assertRaises(SourceError):
+            parse_sql("SELECT 1;")
+
+    def test_apply_alter_table_on_unknown_table(self) -> None:
+        self.assertIsNone(apply_alter_table({}, "ALTER TABLE t ADD COLUMN x INT"))
+
+    def test_fixture_file(self) -> None:
+        schema = from_sql_file(data_path("warehouse_before.sql"))
+        self.assertEqual(schema.names, ("customers", "orders"))
+        customers = schema.table("customers")
+        self.assertIsNotNone(customers)
+        self.assertEqual(customers.names, ("id", "email", "cust_id", "created_at"))
+        self.assertEqual(customers.require("id").type, "int")
+        self.assertEqual(customers.require("created_at").type, "date")
+        self.assertEqual(schema.table("orders").require("notes").type, "string")
+
+    def test_fixture_after_file_applies_alter(self) -> None:
+        schema = from_sql_file(data_path("warehouse_after.sql"))
+        orders = schema.table("orders")
+        self.assertIn("currency", orders)
+        self.assertEqual(orders.require("status").type, "string")
+
+    def test_empty_sql_file(self) -> None:
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "empty.sql"
+            path.write_text("\n\n", encoding="utf-8")
+            with self.assertRaises(SourceError):
+                from_sql_file(path)
+
+
