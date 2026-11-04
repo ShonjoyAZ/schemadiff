@@ -214,3 +214,27 @@ class PythonDictTests(unittest.TestCase):
             from_python_dict([])
 
 
+class SqlHelperTests(unittest.TestCase):
+    def test_strip_comments(self) -> None:
+        text = "SELECT 1; -- trailing\n/* block\ncomment */ SELECT 2;"
+        cleaned = strip_sql_comments(text)
+        self.assertNotIn("trailing", cleaned)
+        self.assertNotIn("block", cleaned)
+        self.assertIn("SELECT 1", cleaned)
+
+    def test_split_top_level(self) -> None:
+        self.assertEqual(
+            split_top_level("a INT, b NUMERIC(10, 2), c TEXT"),
+            ["a INT", "b NUMERIC(10, 2)", "c TEXT"],
+        )
+
+    def test_split_statements(self) -> None:
+        self.assertEqual(len(split_statements("CREATE TABLE a (x INT); CREATE TABLE b (y INT);")), 2)
+
+    def test_unquote_identifier(self) -> None:
+        self.assertEqual(unquote_identifier('"orders"'), "orders")
+        self.assertEqual(unquote_identifier("`orders`"), "orders")
+        self.assertEqual(unquote_identifier("[orders]"), "orders")
+        self.assertEqual(unquote_identifier("orders"), "orders")
+
+
