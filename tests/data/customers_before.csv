@@ -1,0 +1,4 @@
+id,email,full_name,signup_date,age,is_active,fax
+1,ada@example.com,Ada Lovelace,2025-01-04,36,true,+44 20 7946 0001
+2,grace@example.com,Grace Hopper,2025-02-11,45,true,
+3,alan@example.com,Alan Turing,2025-03-19,41,false,
