@@ -348,3 +348,5 @@ class LoadSchemaTests(unittest.TestCase):
         self.assertEqual(load_schema(data_path("orders_before.csv"), table_name="o").single().name, "o")
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
