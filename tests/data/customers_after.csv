@@ -1,0 +1,4 @@
+id,email_address,full_name,signup_date,age,is_active,loyalty_tier
+1,ada@example.com,Ada Lovelace,2025-01-04T09:15:00Z,36.5,true,gold
+2,grace@example.com,Grace Hopper,2025-02-11T10:00:00Z,45.0,true,silver
+3,alan@example.com,Alan Turing,2025-03-19T11:30:00Z,41.25,false,
