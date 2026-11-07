@@ -337,3 +337,14 @@ class SqlParsingTests(unittest.TestCase):
                 from_sql_file(path)
 
 
+class LoadSchemaTests(unittest.TestCase):
+    def test_dispatch(self) -> None:
+        for name in ("customers_before.csv", "events_before.jsonl", "warehouse_before.sql"):
+            with self.subTest(name=name):
+                schema = load_schema(data_path(name))
+                self.assertGreaterEqual(len(schema), 1)
+
+    def test_table_name_for_csv(self) -> None:
+        self.assertEqual(load_schema(data_path("orders_before.csv"), table_name="o").single().name, "o")
+
+
