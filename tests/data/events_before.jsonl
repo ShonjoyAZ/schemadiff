@@ -1,0 +1,3 @@
+{"event_id": 1, "type": "click", "ts": "2026-02-11T09:00:00Z", "user": 812, "score": 0.5, "payload": {"x": 12, "y": 30}}
+{"event_id": 2, "type": "view", "ts": "2026-02-11T09:00:05Z", "user": 813, "score": 0.25, "payload": {"x": 4, "y": 9}}
+{"event_id": 3, "type": "click", "ts": "2026-02-11T09:00:09Z", "user": 812, "score": 1.0, "payload": {"x": 1, "y": 1}}
