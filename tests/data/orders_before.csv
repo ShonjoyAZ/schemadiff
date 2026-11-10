@@ -1,0 +1,4 @@
+order_id,customer_id,total,currency,notes,created_at
+1001,1,19.99,EUR,first order,2025-04-01
+1002,2,249.5,USD,,2025-04-02
+1003,1,7.25,EUR,gift,2025-04-03
