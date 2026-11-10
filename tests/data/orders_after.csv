@@ -1,0 +1,5 @@
+order_id,cust_id,total,currency,status,created_at
+1001,1,19.99,EUR,paid,2025-04-01
+1002,2,249.50,USD,refunded,2025-04-02
+1003,1,7.25,EUR,paid,2025-04-03
+1004,3,99.0,USD,paid,2025-04-04
