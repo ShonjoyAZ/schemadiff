@@ -21,3 +21,8 @@ def data_path(name: str) -> Path:
     return path
 
 
+def fixture(name: str) -> str:
+    """Fixture path as a string, ready for argv."""
+    return str(data_path(name))
+
+
