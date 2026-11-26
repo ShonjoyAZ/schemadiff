@@ -26,3 +26,10 @@ def fixture(name: str) -> str:
     return str(data_path(name))
 
 
+def load(name: str, **kwargs) -> Schema:
+    """Load a fixture through the real source dispatch."""
+    from schemadiff.sources import load_schema
+
+    return load_schema(data_path(name), **kwargs)
+
+
