@@ -33,3 +33,9 @@ def load(name: str, **kwargs) -> Schema:
     return load_schema(data_path(name), **kwargs)
 
 
+def run_cli(argv: Sequence[str]) -> tuple[int, str, str]:
+    """Run the CLI in-process and capture ``(exit code, stdout, stderr)``."""
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = main(list(argv))
+    return code, out.getvalue(), err.getvalue()
