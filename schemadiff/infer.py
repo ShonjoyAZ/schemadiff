@@ -349,5 +349,5 @@ def type_table() -> list[tuple[str, str, str]]:
         (DATE, "2026-02-11", "datetime, string"),
         (DATETIME, "2026-02-11T09:00:00Z", "string"),
         (STRING, "anything else", "json"),
-        (JSON, "JSON objects and arrays", "—"),
+        (JSON, "JSON objects and arrays", "-"),
     ]

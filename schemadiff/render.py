@@ -166,7 +166,7 @@ def _change_label(change_kind: ChangeKind) -> str:
 def _shape(column) -> str:
     """Type and nullability of a column, used in the Before/After columns."""
     if column is None:
-        return "—"
+        return "-"
     return column.type + ("" if column.nullable else " NOT NULL")
 
 
@@ -263,7 +263,7 @@ def render_report(report: DiffReport, *, width: int = 100, style: Style | None =
     if report.identical:
         lines.append(style.good("schemas are identical"))
     else:
-        lines.append(style.dim(f"exit code {report.exit_code} — {exit_label(report.exit_code)}"))
+        lines.append(style.dim(f"exit code {report.exit_code} - {exit_label(report.exit_code)}"))
     return "\n".join(lines).rstrip()
 
 
@@ -297,7 +297,7 @@ def render_markdown(report: DiffReport) -> str:
     ]
     for entry in report.tables:
         if entry.status is TableStatus.ADDED:
-            lines += [f"## `{entry.name}` — table added", ""]
+            lines += [f"## `{entry.name}` - table added", ""]
             if entry.table is not None:
                 lines += ["| Column | Type | Nullable |", "| --- | --- | --- |"]
                 lines += [
@@ -307,7 +307,7 @@ def render_markdown(report: DiffReport) -> str:
                 lines.append("")
             continue
         if entry.status is TableStatus.REMOVED:
-            lines += [f"## `{entry.name}` — table removed", ""]
+            lines += [f"## `{entry.name}` - table removed", ""]
             if entry.table is not None:
                 lines += ["| Column | Type | Nullable |", "| --- | --- | --- |"]
                 lines += [
@@ -354,7 +354,7 @@ def render_inferred(source_table: Table, *, width: int = 100, style: Style | Non
                 notes.append(f"declared {sql_type}")
             if column.nullable:
                 notes.append("has empty values")
-            row.append("; ".join(notes) or "—")
+            row.append("; ".join(notes) or "-")
         rows.append(row)
     lines.append(table(headers, rows, width=width, style=style))
     return "\n".join(lines)

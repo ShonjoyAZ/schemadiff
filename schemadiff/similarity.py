@@ -6,12 +6,12 @@ of one that appeared.  Good scores look like ``cust_id`` → ``customer_id`` or
 
 Four signals are blended:
 
-* **character similarity** — normalised Levenshtein distance,
-* **token overlap** — fuzzy word overlap over snake_case, kebab-case and
+* **character similarity** - normalised Levenshtein distance,
+* **token overlap** - fuzzy word overlap over snake_case, kebab-case and
   camelCase, so ``cust`` matches ``customer`` (an abbreviation counts as 0.7),
-* **containment** — a bonus when every word of one name matches a word of the
+* **containment** - a bonus when every word of one name matches a word of the
   other,
-* **prefix** — a bonus for long shared prefixes.
+* **prefix** - a bonus for long shared prefixes.
 
 ``compare`` multiplies this with a type-compatibility score, so a rename that
 also changes the type has to be convincing on the name alone.

@@ -1,7 +1,7 @@
 """The schema model: :class:`Column`, :class:`Table` and :class:`Schema`.
 
 The dataclasses are frozen, comparable and hashable.  Equality looks at what a
-schema *means* — names, types and nullability — and deliberately ignores
+schema *means* - names, types and nullability - and deliberately ignores
 metadata such as the source path, the sampled row count or where a column sat in
 a file.  That is what makes two files comparable at all::
 

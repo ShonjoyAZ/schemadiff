@@ -188,8 +188,8 @@ class DiffRenderTests(unittest.TestCase):
         left = Schema((Table("gone", (Column("id", "int"),)), kept))
         right = Schema((Table("fresh", (Column("id", "int"),)), kept))
         text = render_markdown(diff_schemas(left, right))
-        self.assertIn("## `fresh` — table added", text)
-        self.assertIn("## `gone` — table removed", text)
+        self.assertIn("## `fresh` - table added", text)
+        self.assertIn("## `gone` - table removed", text)
 
     def test_infer_rendering(self) -> None:
         schema = load("warehouse_before.sql")

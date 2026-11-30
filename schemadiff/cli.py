@@ -133,7 +133,7 @@ def _report(args: argparse.Namespace):
 
 
 def command_compare(args: argparse.Namespace) -> int:
-    """``schemadiff compare`` — the diff, in three formats."""
+    """``schemadiff compare`` - the diff, in three formats."""
     report = _report(args)
     if args.json:
         print(render_json(report))
@@ -145,7 +145,7 @@ def command_compare(args: argparse.Namespace) -> int:
 
 
 def command_infer(args: argparse.Namespace) -> int:
-    """``schemadiff infer`` — the schema behind one file."""
+    """``schemadiff infer`` - the schema behind one file."""
     style = _style(args)
     width = _width(args)
     if args.types:
@@ -176,7 +176,7 @@ def command_infer(args: argparse.Namespace) -> int:
 
 
 def command_suggest(args: argparse.Namespace) -> int:
-    """``schemadiff suggest`` — runnable migration hints."""
+    """``schemadiff suggest`` - runnable migration hints."""
     report = _report(args)
     style = _style(args)
     width = _width(args)

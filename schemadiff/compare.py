@@ -3,13 +3,13 @@
 Matching happens in three passes, and the result never depends on the order of
 the columns in either file:
 
-1. **same name** — the columns are compared; a different canonical type (or
+1. **same name** - the columns are compared; a different canonical type (or
    nullability) is a ``retyped`` change, otherwise the column is unchanged;
-2. **rename detection** — every leftover old column is scored against every
+2. **rename detection** - every leftover old column is scored against every
    leftover new column using name similarity plus type compatibility, and the
    best pairs above the threshold are accepted greedily (ties broken by name,
    so the outcome is deterministic);
-3. **the rest** — whatever is still unpaired is ``removed`` or ``added``.
+3. **the rest** - whatever is still unpaired is ``removed`` or ``added``.
 
 A column that was renamed *and* changed type stays a single ``renamed`` change
 with ``retyped=True``, because two separate rows would hide the connection.

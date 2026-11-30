@@ -1,4 +1,4 @@
-"""schemadiff — compare table schemas and describe the migration.
+"""schemadiff - compare table schemas and describe the migration.
 
 Modules:
 

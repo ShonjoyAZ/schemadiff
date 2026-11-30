@@ -1,6 +1,6 @@
 # schemadiff
 
-Compare two table schemas from CSV, JSONL or SQL DDL and get added, removed, retyped and renamed columns — with a migration hint.
+Compare two table schemas from CSV, JSONL or SQL DDL and get added, removed, retyped and renamed columns - with a migration hint.
 
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)](pyproject.toml)
@@ -16,21 +16,21 @@ shape to the other.
 
 ## Features
 
-- **Three loaders, one model** — delimited text (`,` `\t` `|`), JSON Lines
+- **Three loaders, one model** - delimited text (`,` `\t` `|`), JSON Lines
   (documents are unioned), SQL DDL (tolerant parser) and Python dictionaries.
-- **Type inference** — sampling per source, reduced to a small lattice of
+- **Type inference** - sampling per source, reduced to a small lattice of
   `null`, `bool`, `int`, `float`, `date`, `datetime`, `string`, `json`.
-- **Four change classes** — `added`, `removed`, `retyped` and `renamed`, plus a
+- **Four change classes** - `added`, `removed`, `retyped` and `renamed`, plus a
   nullability change that is reported as a retype of the column contract.
-- **Rename detection** — a similarity heuristic over names and types, greedy and
+- **Rename detection** - a similarity heuristic over names and types, greedy and
   deterministic, with a configurable `--rename-threshold`.
-- **Migration hints** — `ALTER TABLE … ADD/DROP/RENAME/TYPE` for PostgreSQL,
+- **Migration hints** - `ALTER TABLE … ADD/DROP/RENAME/TYPE` for PostgreSQL,
   MySQL and SQLite (which gets a table rebuild, since it cannot retype).
-- **CSV header mapping** — rename, drop and append headers so an export matches
+- **CSV header mapping** - rename, drop and append headers so an export matches
   the new schema.
-- **Three outputs** — terminal tables, `--json` and `--markdown`, all width
+- **Three outputs** - terminal tables, `--json` and `--markdown`, all width
   aware.
-- **Exit codes you can script** — `0` identical, `1` differences, `2` error.
+- **Exit codes you can script** - `0` identical, `1` differences, `2` error.
 
 ## Install
 
@@ -75,10 +75,10 @@ Change     Column         Before           After              Note
 → renamed  email_address  string NOT NULL  string NOT NULL    was email; similarity 0.51
 ~ retyped  age            int NOT NULL     float NOT NULL     integers became decimals
 ~ retyped  signup_date    date NOT NULL    datetime NOT NULL  dates gained a time component
-+ added    loyalty_tier   —                string             nullable
-- removed  fax            string           —                  nullable
++ added    loyalty_tier   -                string             nullable
+- removed  fax            string           -                  nullable
 
-exit code 1 — differences found
+exit code 1 - differences found
 ```
 
 SQL input is compared table by table, since one file can hold a whole schema:
@@ -93,16 +93,16 @@ Change     Column        Before         After              Note
 ─────────  ────────────  ─────────────  ─────────────────  ─────────────────────────────
 → renamed  customer_id   int NOT NULL   int NOT NULL       was cust_id; similarity 0.73
 ~ retyped  created_at    date NOT NULL  datetime NOT NULL  dates gained a time component
-+ added    loyalty_tier  —              string             nullable
++ added    loyalty_tier  -              string             nullable
 
 ── table orders ────────────────────────────────────────────────────────────────────────────────────
 Change     Column    Before  After            Note
 ─────────  ────────  ──────  ───────────────  ────────────────────────────────
-+ added    currency  —       string           nullable
-+ added    status    —       string NOT NULL  NOT NULL: backfill before adding
-- removed  notes     string  —                nullable
++ added    currency  -       string           nullable
++ added    status    -       string NOT NULL  NOT NULL: backfill before adding
+- removed  notes     string  -                nullable
 
-exit code 1 — differences found
+exit code 1 - differences found
 ```
 
 ### A real migration
@@ -126,8 +126,8 @@ CSV header mapping (rewrite needed)
 Action  Before       After
 ──────  ───────────  ──────────
 rename  customer_id  cust_id
-drop    notes        —
-add     —            status
+drop    notes        -
+add     -            status
 keep    order_id     order_id
 keep    total        total
 keep    currency     currency
@@ -144,12 +144,12 @@ source: tests/data/events_after.jsonl
 
 Column    Type      Nullable  Notes
 ────────  ────────  ────────  ────────────────
-event_id  int       no        —
-type      string    no        —
-ts        datetime  no        —
-user_id   int       no        —
+event_id  int       no        -
+type      string    no        -
+ts        datetime  no        -
+user_id   int       no        -
 device    string    yes       has empty values
-payload   json      no        —
+payload   json      no        -
 ```
 
 ## The type lattice
@@ -167,7 +167,7 @@ with free text becomes `string`.
 | `date` | `2026-02-11` | `datetime`, `string` |
 | `datetime` | `2026-02-11T09:00:00Z` | `string` |
 | `string` | anything else | `json` |
-| `json` | JSON objects and arrays | — |
+| `json` | JSON objects and arrays | - |
 
 Join rules: `X + X = X`, `null + X = X`, `int + float = float`,
 `date + datetime = datetime`, `json + X = json`, everything else is `string`.
@@ -185,12 +185,12 @@ name   = 0.45 × character + 0.30 × tokens + 0.15 × containment + 0.10 × pref
 score  = 0.60 × name + 0.40 × type_compatibility
 ```
 
-- **character** — `1 − levenshtein(o, n) / max(len)` over lower-cased names;
-- **tokens** — words split from snake_case, kebab-case and camelCase, matched
+- **character** - `1 − levenshtein(o, n) / max(len)` over lower-cased names;
+- **tokens** - words split from snake_case, kebab-case and camelCase, matched
   fuzzily so `cust` counts as `customer` (0.7), scored over the longer side;
-- **containment** — 1 when every word of one name has a match in the other;
-- **prefix** — shared prefix length over the longer name;
-- **type_compatibility** — `1.0` same type, `0.7` int↔float or date↔datetime,
+- **containment** - 1 when every word of one name has a match in the other;
+- **prefix** - shared prefix length over the longer name;
+- **type_compatibility** - `1.0` same type, `0.7` int↔float or date↔datetime,
   `0.35` anything involving `string`, `0.3` JSON, `0.1` otherwise.
 
 A pairing is accepted when `score ≥ --rename-threshold` (default `0.62`) **and**
@@ -209,9 +209,9 @@ independent of column order.
 
 | Code | Meaning |
 | --- | --- |
-| `0` | identical — nothing to migrate, nothing to report |
-| `1` | differences found — the report or migration was printed |
-| `2` | error — unreadable file, unsupported format, bad argument |
+| `0` | identical - nothing to migrate, nothing to report |
+| `1` | differences found - the report or migration was printed |
+| `2` | error - unreadable file, unsupported format, bad argument |
 
 `compare` and `suggest` both use this contract, so
 `if schemadiff compare a.csv b.csv; then echo same; fi` works as expected.
@@ -251,4 +251,4 @@ python3 -m unittest discover -s tests -t .
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).

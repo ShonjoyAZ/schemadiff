@@ -213,7 +213,7 @@ class HeaderMappingTests(unittest.TestCase):
         mapping = HeaderMapping(renames={"a": "b"}, added=("c",), removed=("d",), unchanged=("e",))
         self.assertEqual(
             mapping.rows(),
-            [("rename", "a", "b"), ("drop", "d", "—"), ("add", "—", "c"), ("keep", "e", "e")],
+            [("rename", "a", "b"), ("drop", "d", "-"), ("add", "-", "c"), ("keep", "e", "e")],
         )
         self.assertTrue(HeaderMapping().empty)
         self.assertEqual(HeaderMapping().apply_to(["x"]), ["x"])

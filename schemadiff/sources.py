@@ -212,7 +212,7 @@ def from_csv(
     target = Path(path)
     separator = delimiter or CSV_DELIMITERS.get(target.suffix.lower())
     if not separator:
-        raise SourceError(f"no delimiter known for {target} — pass delimiter=")
+        raise SourceError(f"no delimiter known for {target} - pass delimiter=")
     with _open_text(target, encoding) as handle:
         reader = csv.reader(handle, delimiter=separator)
         try:

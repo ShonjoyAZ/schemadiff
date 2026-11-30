@@ -2,11 +2,11 @@
 
 Two outputs live here:
 
-* SQL suggestions — ``ALTER TABLE`` statements for added, removed, retyped and
+* SQL suggestions - ``ALTER TABLE`` statements for added, removed, retyped and
   renamed columns, plus ``CREATE``/``DROP TABLE`` for tables that appeared or
   vanished.  PostgreSQL, MySQL and SQLite each get the syntax they understand;
   SQLite cannot retype a column, so it gets a table rebuild instead.
-* a CSV header mapping — what to rename, drop and append when the same data is
+* a CSV header mapping - what to rename, drop and append when the same data is
   written with the new headers.
 """
 
@@ -288,9 +288,9 @@ class HeaderMapping:
         for old, new in sorted(self.renames.items()):
             rows.append(("rename", old, new))
         for name in self.removed:
-            rows.append(("drop", name, "—"))
+            rows.append(("drop", name, "-"))
         for name in self.added:
-            rows.append(("add", "—", name))
+            rows.append(("add", "-", name))
         for name in self.unchanged:
             rows.append(("keep", name, name))
         return rows
